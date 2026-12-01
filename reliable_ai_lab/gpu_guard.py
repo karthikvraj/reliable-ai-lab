@@ -56,6 +56,13 @@ def _classification(flagged, labels):
     return {"precision": float(precision), "recall": float(recall), "f1": float(f1)}
 
 
+def _detector_metrics(flagged, labels):
+    metrics = {"flagged_rows": int(flagged.sum()), "flagged_fraction": float(flagged.mean())}
+    if labels is not None:
+        metrics.update(_classification(flagged, labels))
+    return metrics
+
+
 def run(payload: dict) -> dict:
     reference = matrix(payload.get("reference"), "reference", 50)
     current = matrix(payload.get("current"), "current", 1)
@@ -80,26 +87,45 @@ def run(payload: dict) -> dict:
     train, calibration = _split_reference(reference, seed)
     center, scale = _robust_location(train)
     deviations = np.abs((current - center) / scale)
-    calibration_scores, scores = _score_detector(detector, train, calibration, current, seed)
-    pvalues = _rank_pvalues(calibration_scores, scores)
-    flagged = pvalues <= alpha
+    by_name = {}
+    for name in DETECTORS:
+        calibration_scores, scores = _score_detector(name, train, calibration, current, seed)
+        pvalues = _rank_pvalues(calibration_scores, scores)
+        flagged = pvalues <= alpha
+        by_name[name] = {"scores": scores, "pvalues": pvalues, "flagged": flagged}
+    selected = by_name[detector]
+    flagged, pvalues, scores = selected["flagged"], selected["pvalues"], selected["scores"]
     rows = []
     for i in np.argsort(pvalues, kind="stable")[:min(20, len(current))]:
         top = np.argsort(-deviations[i])[:3]
         rows.append({"row": int(i), "flagged": bool(flagged[i]), "rank_p_value": float(pvalues[i]),
                      "anomaly_score": float(scores[i]),
                      "largest_deviations": [{"feature": names[j], "robust_z": float(deviations[i, j])} for j in top]})
+    if_flags = by_name["isolation_forest"]["flagged"]
+    mad_flags = by_name["mad"]["flagged"]
     metrics = {"flagged_rows": int(flagged.sum()), "current_rows": len(current),
                "flagged_fraction": float(flagged.mean()), "training_rows": len(train),
                "calibration_rows": len(calibration), "minimum_attainable_p_value": 1 / (len(calibration) + 1)}
     if labels is not None:
         metrics.update(_classification(flagged, labels))
+    comparison = {
+        "alpha": alpha,
+        "isolation_forest": _detector_metrics(if_flags, labels),
+        "mad": _detector_metrics(mad_flags, labels),
+        "agreement": {
+            "both_flagged": int(np.sum(if_flags & mad_flags)),
+            "only_isolation_forest": int(np.sum(if_flags & ~mad_flags)),
+            "only_mad": int(np.sum(~if_flags & mad_flags)),
+            "neither": int(np.sum(~if_flags & ~mad_flags)),
+        },
+    }
     return {"project": "gpu-guard", "detector": detector, "decision": "review_anomalies" if flagged.any() else "no_anomaly_flag",
-            "metrics": metrics, "ranked_rows": rows, "all_flags": flagged.tolist(),
+            "metrics": metrics, "comparison": comparison, "ranked_rows": rows, "all_flags": flagged.tolist(),
             "limitations": ["Rank calibration assumes exchangeable healthy reference and future healthy samples; telemetry autocorrelation or drift can invalidate it.",
                             "The alpha setting is per-sample, not a fleet-wide false-alert guarantee.",
                             "Largest deviations explain observed metrics, not causal attribution. No GPU driver access or production telemetry collector is included.",
-                            "The mad detector uses the maximum per-feature robust z from the training median and 1.4826 * MAD (floor 1e-8). It misses joint anomalies that stay inside each marginal range, and a near-constant training column can dominate the score."]}
+                            "The mad detector uses the maximum per-feature robust z from the training median and 1.4826 * MAD (floor 1e-8). It misses joint anomalies that stay inside each marginal range, and a near-constant training column can dominate the score.",
+                            "comparison counts disagreements on this window after one shared split. It is not a production benchmark and does not show that either detector is better."]}
 
 
 def sample(seed: int = 7) -> dict:
