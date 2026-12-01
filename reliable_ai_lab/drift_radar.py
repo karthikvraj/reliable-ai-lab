@@ -86,7 +86,8 @@ def run(payload: dict) -> dict:
         distance = float(wasserstein_distance(a, b) / scale)
         raw_p.append(float(ks.pvalue))
         features.append({"feature": name, "ks_statistic": float(ks.statistic),
-                         "raw_p_value": float(ks.pvalue), "wasserstein_reference_std_units": distance})
+                         "raw_p_value": float(ks.pvalue), "wasserstein_reference_std_units": distance,
+                         "psi": population_stability_index(a, b)})
     corrected = holm_adjust(raw_p)
     for feature, p in zip(features, corrected):
         feature["holm_p_value"] = p
