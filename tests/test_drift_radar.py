@@ -1,3 +1,4 @@
+import numpy as np
 import pytest
 from reliable_ai_lab import drift_radar as m
 
@@ -16,3 +17,9 @@ def test_identical_samples_no_shift():
 @pytest.mark.parametrize('p', [[],[-.1],[1.2],[float('nan')]])
 def test_holm_invalid_values(p):
     with pytest.raises(ValueError):m.holm_adjust(p)
+
+def test_psi_is_zero_on_identical_samples_and_large_after_a_shift():
+    values=np.linspace(-2, 2, 80)
+    assert m.population_stability_index(values, values)==0
+    rng=np.random.default_rng(0)
+    assert m.population_stability_index(rng.normal(size=500), rng.normal(loc=1.5, size=500))>0.25

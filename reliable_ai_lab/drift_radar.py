@@ -1,4 +1,11 @@
-"""Distribution-shift checks plus a held-out reference/current classifier."""
+"""Distribution-shift checks plus a held-out reference/current classifier.
+
+The KS-plus-Wasserstein flags decide the result. Population stability index is
+reported beside them. PSI bins the reference by quantiles, applies those edges
+to the current sample, and sums ``(current - reference) * log(current / reference)``
+after flooring empty shares at 1e-4. A PSI of 0.25 is a common monitoring
+convention, not a p-value and not evidence that a model got worse.
+"""
 from __future__ import annotations
 import numpy as np
 from scipy.stats import ks_2samp, wasserstein_distance
@@ -9,8 +16,42 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 from .common import matrix, number, integer, text
 
+_PSI_FLOOR = 1e-4
 
-def holm_adjust(pvalues: list[float]) -> list[float]:
+
+def _psi_from_counts(reference_counts, current_counts) -> float:
+    reference = np.asarray(reference_counts, dtype=float)
+    current = np.asarray(current_counts, dtype=float)
+    if reference.shape != current.shape or reference.ndim != 1 or not len(reference):
+        raise ValueError("PSI counts must be nonempty vectors of the same length")
+    if (reference < 0).any() or (current < 0).any() or reference.sum() <= 0 or current.sum() <= 0:
+        raise ValueError("PSI counts must be nonnegative and each total must be positive")
+    reference = np.maximum(reference / reference.sum(), _PSI_FLOOR)
+    current = np.maximum(current / current.sum(), _PSI_FLOOR)
+    reference = reference / reference.sum()
+    current = current / current.sum()
+    return float(np.sum((current - reference) * np.log(current / reference)))
+
+
+def population_stability_index(reference, current, bins: int = 10) -> float:
+    """PSI for one numeric feature. Reference quantiles define the bins."""
+    reference = np.asarray(reference, dtype=float).ravel()
+    current = np.asarray(current, dtype=float).ravel()
+    if reference.size < 2 or current.size < 1 or not np.isfinite(reference).all() or not np.isfinite(current).all():
+        raise ValueError("PSI inputs must be finite, with at least two reference values")
+    if not 2 <= bins <= 20:
+        raise ValueError("PSI bins must be from 2 to 20")
+    edges = np.unique(np.quantile(reference, np.linspace(0, 1, bins + 1)))
+    if edges.size < 2:
+        edges = np.array([edges[0], np.nextafter(edges[0], np.inf)])
+    reference_counts, _ = np.histogram(reference, bins=edges)
+    current_counts, _ = np.histogram(current, bins=edges)
+    reference_counts = np.append(reference_counts, reference.size - reference_counts.sum())
+    current_counts = np.append(current_counts, current.size - current_counts.sum())
+    return _psi_from_counts(reference_counts, current_counts)
+
+
+(pvalues: list[float]) -> list[float]:
     p = np.asarray(pvalues, dtype=float)
     if p.ndim != 1 or not len(p) or not np.isfinite(p).all() or ((p < 0) | (p > 1)).any():
         raise ValueError("pvalues must be finite values in [0,1]")
