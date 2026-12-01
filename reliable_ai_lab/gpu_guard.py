@@ -6,6 +6,24 @@ from sklearn.metrics import precision_recall_fscore_support
 from .common import matrix, integer, number, text
 
 
+def _split_reference(reference, seed):
+    order = np.random.default_rng(seed).permutation(len(reference))
+    cut = int(len(reference) * 0.6)
+    return reference[order[:cut]], reference[order[cut:]]
+
+
+def _rank_pvalues(calibration_scores, scores):
+    # Larger score = more anomalous. The +1 counts the row being tested.
+    width = len(calibration_scores) + 1
+    return np.array([(1 + np.sum(calibration_scores >= score)) / width for score in scores])
+
+
+def _robust_location(train):
+    center = np.median(train, axis=0)
+    scale = np.maximum(1.4826 * np.median(np.abs(train - center), axis=0), 1e-8)
+    return center, scale
+
+
 def run(payload: dict) -> dict:
     reference = matrix(payload.get("reference"), "reference", 50)
     current = matrix(payload.get("current"), "current", 1)
@@ -19,17 +37,13 @@ def run(payload: dict) -> dict:
         raise ValueError("feature_names must be unique")
     alpha = number(payload.get("alpha", 0.05), "alpha", 0.001, 0.5)
     seed = integer(payload.get("seed", 7), "seed", 0, 1000000)
-    order = np.random.default_rng(seed).permutation(len(reference))
-    cut = int(len(reference) * 0.6)
-    train, calibration = reference[order[:cut]], reference[order[cut:]]
+    train, calibration = _split_reference(reference, seed)
     model = IsolationForest(n_estimators=120, random_state=seed, contamination="auto", n_jobs=1).fit(train)
     calibration_scores = -model.score_samples(calibration)
     scores = -model.score_samples(current)
-    # Larger score = more anomalous. Rank p-values include the new sample (+1).
-    pvalues = np.array([(1 + np.sum(calibration_scores >= s)) / (len(calibration_scores) + 1) for s in scores])
+    pvalues = _rank_pvalues(calibration_scores, scores)
     flagged = pvalues <= alpha
-    center = np.median(train, axis=0)
-    scale = np.maximum(1.4826 * np.median(np.abs(train - center), axis=0), 1e-8)
+    center, scale = _robust_location(train)
     deviations = np.abs((current - center) / scale)
     rows = []
     for i in np.argsort(pvalues, kind="stable")[:min(20, len(current))]:
