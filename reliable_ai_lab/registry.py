@@ -12,7 +12,7 @@ PROJECTS = {
     "evalforge": {"title": "EvalForge", "module": "evalforge", "tagline": "Compare saved answers and confidence scores.", "category": "Evaluation", "method": "Paired bootstrap, risk-coverage and calibration metrics"},
     "research-lens": {"title": "Research Lens", "module": "research_lens", "tagline": "Extract source passages with content hashes.", "category": "Evidence", "method": "Extractive retrieval with source identity hashes"},
     "topology-rca": {"title": "Topology RCA", "module": "topology_rca", "tagline": "Rank fault hypotheses from dependency graphs.", "category": "Operations", "method": "Single-fault Bayesian inference over dependency graphs"},
-    "drift-radar": {"title": "Drift Radar", "module": "drift_radar", "tagline": "Measure changes in input distributions.", "category": "Evaluation", "method": "Holm-corrected KS tests and held-out domain classification"},
+    "drift-radar": {"title": "Drift Radar", "module": "drift_radar", "tagline": "Measure changes in input distributions.", "category": "Evaluation", "method": "Holm-corrected KS tests, population stability index, and held-out domain classification"},
 }
 
 

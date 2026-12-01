@@ -63,9 +63,9 @@ DETAILS = {
  ['nodes: unique component names','edges: dependency-to-consumer pairs','observed: component-to-boolean symptom mapping','training_cases and priors: optional labeled model inputs'],
  'Mark every observed node healthy. Compare no_fault against the original shared-fabric hypothesis.'),
 'drift-radar': ('Inputs can change after deployment without an immediate visible change in aggregate metrics.',
- 'Run per-feature two-sample KS tests with Holm correction and a standardized Wasserstein effect filter. Separately train a reference/current classifier and report its held-out AUC.',
+ 'Run per-feature two-sample KS tests with Holm correction and a standardized Wasserstein effect filter. Report a population stability index on the same features using reference quantile bins and an explicit 0.25 convention. Separately train a reference/current classifier and report its held-out AUC.',
  'Add time-aware splits, sequential false-alert controls and labeled outcome evaluation; input drift alone is not concept drift.',
- ['reference and current: matching numeric matrices','feature_names: ordered unique feature names','alpha and minimum_effect: statistical and practical filters'],
+ ['reference and current: matching numeric matrices','feature_names: ordered unique feature names','alpha and minimum_effect: statistical and practical filters','psi_bins and psi_threshold: explicit PSI bin count and flag cutoff'],
  'Set current equal to reference. Feature-shift flags should disappear.')
 }
 
