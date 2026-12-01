@@ -3,6 +3,7 @@
 These implementations use established methods; no novelty claim is made.
 
 - scikit-learn Isolation Forest: https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.IsolationForest.html
+- Modified z-score using the median and MAD: https://www.itl.nist.gov/div898/handbook/eda/section3/eda35h.htm
 - scikit-learn TF-IDF vectorizer: https://scikit-learn.org/stable/modules/generated/sklearn.feature_extraction.text.TfidfVectorizer.html
 - scikit-learn Random Forest regression: https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestRegressor.html
 - SciPy two-sample KS test: https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.ks_2samp.html
