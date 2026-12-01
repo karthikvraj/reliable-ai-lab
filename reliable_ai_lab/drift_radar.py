@@ -51,7 +51,7 @@ def population_stability_index(reference, current, bins: int = 10) -> float:
     return _psi_from_counts(reference_counts, current_counts)
 
 
-(pvalues: list[float]) -> list[float]:
+def holm_adjust(pvalues: list[float]) -> list[float]:
     p = np.asarray(pvalues, dtype=float)
     if p.ndim != 1 or not len(p) or not np.isfinite(p).all() or ((p < 0) | (p > 1)).any():
         raise ValueError("pvalues must be finite values in [0,1]")
@@ -77,6 +77,8 @@ def run(payload: dict) -> dict:
         raise ValueError("feature_names must be unique")
     alpha = number(payload.get("alpha", 0.05), "alpha", 0.0001, 0.5)
     effect_min = number(payload.get("minimum_effect", 0.25), "minimum_effect", 0, 100)
+    psi_bins = integer(payload.get("psi_bins", 10), "psi_bins", 2, 20)
+    psi_threshold = number(payload.get("psi_threshold", 0.25), "psi_threshold", 0, 10)
     seed = integer(payload.get("seed", 7), "seed", 0, 1000000)
     features, raw_p = [], []
     for i, name in enumerate(names):
@@ -85,13 +87,15 @@ def run(payload: dict) -> dict:
         scale = max(float(np.std(a)), 1e-8)
         distance = float(wasserstein_distance(a, b) / scale)
         raw_p.append(float(ks.pvalue))
+        psi = population_stability_index(a, b, psi_bins)
         features.append({"feature": name, "ks_statistic": float(ks.statistic),
                          "raw_p_value": float(ks.pvalue), "wasserstein_reference_std_units": distance,
-                         "psi": population_stability_index(a, b)})
+                         "psi": psi})
     corrected = holm_adjust(raw_p)
     for feature, p in zip(features, corrected):
         feature["holm_p_value"] = p
         feature["drift_flag"] = bool(p < alpha and feature["wasserstein_reference_std_units"] >= effect_min)
+        feature["psi_flag"] = bool(feature["psi"] >= psi_threshold)
     x = np.vstack([reference, current])
     y = np.array([0] * len(reference) + [1] * len(current))
     train_x, test_x, train_y, test_y = train_test_split(x, y, test_size=0.3, random_state=seed, stratify=y)
@@ -99,13 +103,23 @@ def run(payload: dict) -> dict:
     classifier.fit(train_x, train_y)
     auc = float(roc_auc_score(test_y, classifier.predict_proba(test_x)[:, 1]))
     flags = sum(f["drift_flag"] for f in features)
+    psi_flags = sum(f["psi_flag"] for f in features)
+    ks_only = sum(f["drift_flag"] and not f["psi_flag"] for f in features)
+    psi_only = sum(f["psi_flag"] and not f["drift_flag"] for f in features)
+    both = sum(f["drift_flag"] and f["psi_flag"] for f in features)
+    neither = len(features) - both - ks_only - psi_only
     return {"project": "drift-radar", "decision": "distribution_shift_detected" if flags else "no_feature_shift_flag",
             "metrics": {"drifted_features": flags, "features": len(names), "domain_classifier_holdout_auc": auc,
-                        "reference_rows": len(reference), "current_rows": len(current), "classifier_holdout_rows": len(test_y)},
+                        "reference_rows": len(reference), "current_rows": len(current), "classifier_holdout_rows": len(test_y),
+                        "psi_flagged_features": psi_flags, "psi_threshold": psi_threshold, "psi_bins": psi_bins},
+            "comparison": {"ks_wasserstein_flags": flags, "psi_flags": psi_flags,
+                           "agreement": {"both": both, "only_ks_wasserstein": ks_only, "only_psi": psi_only, "neither": neither}},
             "features": features,
             "limitations": ["Detects covariate shift, not concept drift or a measured reduction in model quality. Labels and outcome evaluation are needed for that.",
                             "KS assumptions and Holm correction do not handle repeated sequential monitoring or time-series dependence.",
-                            "The domain classifier uses a random holdout; use time-aware splits for temporally dependent data. Thresholds require application-specific validation."]}
+                            "The domain classifier uses a random holdout; use time-aware splits for temporally dependent data. Thresholds require application-specific validation.",
+                            "PSI bins by reference quantiles and compares shares. The default threshold 0.25 is a monitoring convention, not a significance test. Values that stay inside one reference bin can look stable, and a constant reference column makes any new value look like a bin change.",
+                            "comparison counts KS-plus-Wasserstein flags against PSI flags on this window. It is not a production benchmark, and neither flag shows that model quality changed."]}
 
 
 def sample(seed: int = 7) -> dict:
