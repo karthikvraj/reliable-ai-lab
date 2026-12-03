@@ -51,6 +51,37 @@ def _associations(value: str) -> list[dict]:
     return found
 
 
+def _entity_values(value: str) -> dict[str, dict]:
+    """One value per entity. An entity with two different quantities is left out."""
+    grouped: dict[str, dict] = {}
+    for item in _associations(value):
+        bucket = grouped.setdefault(item["key"], {"entity": item["entity"], "values": {}})
+        bucket["values"][item["normalized"]] = item["display"]
+    clean = {}
+    for key, bucket in grouped.items():
+        if len(bucket["values"]) == 1:
+            normalized, display = next(iter(bucket["values"].items()))
+            clean[key] = {"entity": bucket["entity"], "normalized": normalized, "display": display}
+    return clean
+
+
+def association_swaps(claim: str, evidence: str) -> list[dict]:
+    """Claim pairs whose quantity is present in the evidence, but on another entity."""
+    claim_map = _entity_values(claim)
+    evidence_map = _entity_values(evidence)
+    evidence_values = {row["normalized"] for row in evidence_map.values()}
+    swaps = []
+    for key, claim_row in claim_map.items():
+        evidence_row = evidence_map.get(key)
+        if evidence_row is None or claim_row["normalized"] == evidence_row["normalized"]:
+            continue
+        if claim_row["normalized"] not in evidence_values:
+            continue
+        swaps.append({"entity": claim_row["entity"], "claim_value": claim_row["display"],
+                      "evidence_value": evidence_row["display"]})
+    return swaps
+
+
 def check_claim(claim: str, sources: list[dict], source_ids: list[str],
                 threshold: float = 0.35) -> dict:
     claim = text(claim, "claim", 5000)
