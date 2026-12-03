@@ -4,6 +4,7 @@ import copy
 import json
 import urllib.request
 import urllib.error
+from urllib.parse import urlsplit
 from typing import Callable
 from .common import documents, text, integer, lexical_index, fingerprint, demo_sources
 
@@ -71,15 +72,28 @@ def _ollama_prompt(plan, errors, sources) -> str:
             + json.dumps({"plan": plan, "errors": errors, "sources": sources}))
 
 
-def ollama_planner(model: str) -> Callable:
+def _loopback_generate_url(base_url: str) -> str:
+    """Accept only an explicit http loopback origin. The path is not caller-controlled."""
+    base_url = text(base_url, "base_url", 200).rstrip("/")
+    parts = urlsplit(base_url)
+    host = (parts.hostname or "").lower()
+    if (parts.scheme != "http" or host not in {"127.0.0.1", "localhost"}
+            or parts.username or parts.password or parts.query or parts.fragment or parts.path not in {"", "/"}
+            or parts.port is None or not 1 <= parts.port <= 65535):
+        raise ValueError("local model URL must be http://127.0.0.1 or http://localhost with an explicit port")
+    return f"http://{host}:{parts.port}/api/generate"
+
+
+def ollama_planner(model: str, base_url: str = "http://127.0.0.1:11434") -> Callable:
     """Explicit opt-in local model adapter; never invoked by demo/tests by default."""
     model = text(model, "model", 200)
+    endpoint = _loopback_generate_url(base_url)
     def propose(plan, errors, sources):
         request_body = {"model": model, "stream": False, "format": "json",
                         "options": {"temperature": 0},
                         "prompt": _ollama_prompt(plan, errors, sources)}
         data = json.dumps(request_body).encode()
-        req = urllib.request.Request("http://127.0.0.1:11434/api/generate", data=data,
+        req = urllib.request.Request(endpoint, data=data,
                                      headers={"Content-Type": "application/json"}, method="POST")
         try:
             # Ignore proxy environment variables: evidence is sent only to loopback.
