@@ -109,7 +109,15 @@ def ollama_planner(model: str, base_url: str = "http://127.0.0.1:11434") -> Call
             return inner
         except (urllib.error.URLError, KeyError, json.JSONDecodeError, TimeoutError) as exc:
             raise LocalModelError("Local model unavailable or returned invalid JSON; no remote fallback was used") from exc
+    propose.adapter = {"selected": "ollama", "endpoint": urlsplit(endpoint).netloc}
     return propose
+
+
+def _adapter_report(planner) -> dict:
+    info = getattr(planner, "adapter", None)
+    if isinstance(info, dict) and info.get("selected") == "ollama" and isinstance(info.get("endpoint"), str):
+        return {"selected": "ollama", "endpoint": info["endpoint"], "fallbacks": 0}
+    return {"selected": "deterministic", "endpoint": None, "fallbacks": 0}
 
 
 def run(payload: dict, planner: Callable | None = None) -> dict:
@@ -133,7 +141,7 @@ def run(payload: dict, planner: Callable | None = None) -> dict:
             break
         seen.add(identity)
         plan = planner(copy.deepcopy(plan), errors, sources)
-    return {"project": "repair-agent", "decision": status,
+    return {"project": "repair-agent", "decision": status, "adapter": _adapter_report(planner),
             "metrics": {"attempts": len(events), "remaining_validation_errors": len(events[-1]["errors"]),
                         "actions_executed": 0, "audit_chain_valid": verify_audit(events)},
             "plan": plan, "audit": events,
