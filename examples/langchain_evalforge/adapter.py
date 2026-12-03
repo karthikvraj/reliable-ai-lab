@@ -113,3 +113,28 @@ def to_evalforge_payload(runs: list, *, seed: int = 7, bootstrap_draws: int = 10
         "bootstrap_draws": bootstrap_draws,
         "records": [_record(run, index) for index, run in enumerate(runs)],
     }
+
+
+def evaluate(runs: list, *, seed: int = 7, bootstrap_draws: int = 1000) -> dict:
+    """Score saved runs with EvalForge. No second metric is computed here."""
+    from reliable_ai_lab.evalforge import run
+
+    return run(to_evalforge_payload(runs, seed=seed, bootstrap_draws=bootstrap_draws))
+
+
+def main(argv: list[str] | None = None) -> int:
+    import json
+    import sys
+    from pathlib import Path
+
+    args = list(sys.argv[1:] if argv is None else argv)
+    if len(args) != 1:
+        raise SystemExit("usage: python examples/langchain_evalforge/adapter.py saved_runs.json")
+    runs = json.loads(Path(args[0]).read_text(encoding="utf-8"))
+    json.dump(evaluate(runs), sys.stdout, indent=2)
+    sys.stdout.write("\n")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
