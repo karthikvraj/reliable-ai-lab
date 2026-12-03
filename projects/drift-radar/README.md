@@ -10,7 +10,7 @@ Karthik Coimbatore Varadaraj · v0.1.1
 
 Inputs can change after deployment without an immediate visible change in aggregate metrics.
 
-Run per-feature two-sample KS tests with Holm correction and a standardized Wasserstein effect filter. Those two checks still decide the result. Each feature also gets a population stability index: reference quantile bins, the same edges on the current sample, then the sum of share differences times the log share ratio. Empty shares are floored at `1e-4`. The default PSI flag is `0.25`, a monitoring convention rather than a p-value. Separately train a reference/current classifier and report its held-out AUC.
+Run per-feature two-sample KS tests with Holm correction and a standardized Wasserstein effect filter. Those two checks still decide the result. Each feature also gets a population stability index: reference quantile bins, the same edges on the current sample, then the sum of share differences times the log share ratio. A binary or other low-cardinality feature is split at the midpoints between its distinct values, so quantile edges cannot put 0 and 1 in one bin. Empty shares are floored at `1e-4`. The default PSI flag is `0.25`, a monitoring convention rather than a p-value. Separately train a reference/current classifier and report its held-out AUC.
 
 ## Run
 
@@ -42,7 +42,7 @@ The `sample` command writes a valid input. See `run()` in the implementation for
 
 Set current equal to reference. Feature-shift flags and PSI flags should disappear.
 
-Move both masses of a two-point feature closer together, for example from 0 and 10 toward 2 and 8. The KS-plus-Wasserstein check can flag that move while PSI stays 0, because every new value is still inside the only reference bin. A reference column that never varies does the opposite: changing 5.0 to 5.001 produces a very large PSI.
+Move both masses of a two-point feature closer together, for example from 0 and 10 toward 2 and 8. The KS-plus-Wasserstein check can flag that move while PSI stays 0, because 2 stays in the bin with 0 and 8 stays in the bin with 10. A reference column that never varies does the opposite: changing 5.0 to 5.001 produces a very large PSI. Reversing a binary column from 95 zeros and 5 ones to 5 zeros and 95 ones does not look stable: PSI is about 5.30, while an identical binary window stays at 0.
 
 ## Example results
 

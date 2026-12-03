@@ -1,5 +1,4 @@
 import numpy as np
-import numpy as np
 import pytest
 from reliable_ai_lab import drift_radar as m
 
@@ -56,50 +55,15 @@ def test_constant_reference_makes_a_tiny_change_look_extreme():
     stuck=r['features'][0]
     assert stuck['psi']>10 and stuck['psi_flag'] is True
 
-def test_psi_options_are_explicit():
-    p=m.sample();p['psi_threshold']=5;p['psi_bins']=4
-    r=m.run(p)
-    assert r['metrics']['psi_bins']==4
-    assert r['metrics']['psi_flagged_features']==0
-    p['psi_bins']=1
-    with pytest.raises(ValueError):m.run(p)
-
-def test_psi_is_zero_on_identical_samples_and_large_after_a_shift():
-    values=np.linspace(-2, 2, 80)
-    assert m.population_stability_index(values, values)==0
-    rng=np.random.default_rng(0)
-    assert m.population_stability_index(rng.normal(size=500), rng.normal(loc=1.5, size=500))>0.25
-
-def test_no_drift_copy_has_no_psi_flags():
-    p=m.sample();p['current']=p['reference'];r=m.run(p)
-    assert r['metrics']['psi_flagged_features']==0
-    assert r['comparison']['agreement']['neither']==4
-    assert all(f['psi']==0 and f['psi_flag'] is False for f in r['features'])
-
-def test_known_shift_is_flagged_by_both_detectors():
-    r=m.run(m.sample())
-    assert r['metrics']['drifted_features']==r['comparison']['ks_wasserstein_flags']==2
-    assert r['metrics']['psi_flagged_features']==2
-    assert r['comparison']['agreement']=={'both':2,'only_ks_wasserstein':0,'only_psi':0,'neither':2}
-    flagged=[f for f in r['features'] if f['drift_flag']]
-    assert [f['feature'] for f in flagged]==['prompt_length_normalized','latency_normalized']
-    assert all(f['psi_flag'] and f['psi']>=0.25 for f in flagged)
-
-def test_psi_misses_a_move_inside_the_reference_range():
-    reference=[[0.0]]*100+[[10.0]]*100
-    current=[[2.0]]*100+[[8.0]]*100
-    r=m.run({'seed':1,'feature_names':['span'],'reference':reference,'current':current})
-    assert r['features'][0]['drift_flag'] is True
-    assert r['features'][0]['psi']==0
-    assert r['features'][0]['psi_flag'] is False
-    assert r['comparison']['agreement']['only_ks_wasserstein']==1
-
-def test_constant_reference_makes_a_tiny_change_look_extreme():
-    reference=[[5.0, 0.0]]*80
-    current=[[5.001, 0.0]]*80
-    r=m.run({'seed':2,'feature_names':['stuck','flat'],'reference':reference,'current':current})
-    stuck=r['features'][0]
-    assert stuck['psi']>10 and stuck['psi_flag'] is True
+def test_binary_reversal_is_not_a_stable_psi():
+    reference=np.array([0.0]*95+[1.0]*5)
+    reversed_counts=np.array([0.0]*5+[1.0]*95)
+    assert m.population_stability_index(reference, reference)==0
+    assert m.population_stability_index(reference, reversed_counts)==pytest.approx(5.30, abs=0.01)
+    feature=m.run({'seed':3,'feature_names':['bit'],'reference':reference.reshape(-1,1).tolist(),
+                   'current':reversed_counts.reshape(-1,1).tolist()})['features'][0]
+    assert feature['psi']==pytest.approx(5.30, abs=0.01)
+    assert feature['psi_flag'] is True
 
 def test_psi_options_are_explicit():
     p=m.sample();p['psi_threshold']=5;p['psi_bins']=4

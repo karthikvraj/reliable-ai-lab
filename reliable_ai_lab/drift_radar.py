@@ -1,10 +1,11 @@
 """Distribution-shift checks plus a held-out reference/current classifier.
 
 The KS-plus-Wasserstein flags decide the result. Population stability index is
-reported beside them. PSI bins the reference by quantiles, applies those edges
-to the current sample, and sums ``(current - reference) * log(current / reference)``
-after flooring empty shares at 1e-4. A PSI of 0.25 is a common monitoring
-convention, not a p-value and not evidence that a model got worse.
+reported beside them. PSI bins a high-cardinality reference by quantiles. A
+low-cardinality feature, such as a binary column, is split at the midpoints
+between its distinct values so those values do not collapse into one bin. Empty
+shares are floored at 1e-4. A PSI of 0.25 is a common monitoring convention,
+not a p-value and not evidence that a model got worse.
 """
 from __future__ import annotations
 import numpy as np
@@ -33,17 +34,34 @@ def _psi_from_counts(reference_counts, current_counts) -> float:
     return float(np.sum((current - reference) * np.log(current / reference)))
 
 
+def _psi_edges(reference: np.ndarray, bins: int) -> np.ndarray:
+    """Edges that keep distinct low-cardinality values in separate bins.
+
+    Quantile edges of a binary sample often reduce to ``[0, 1]``. ``np.histogram``
+    closes its last bin, so both values land in that one bin and PSI becomes 0.
+    """
+    distinct = np.unique(reference)
+    edges = np.unique(np.quantile(reference, np.linspace(0, 1, bins + 1)))
+    if distinct.size < 2 or edges.size < 2:
+        value = float(distinct[0])
+        return np.array([value, np.nextafter(value, np.inf)])
+    if distinct.size <= bins and edges.size <= distinct.size:
+        midpoints = (distinct[:-1] + distinct[1:]) / 2.0
+        left = np.nextafter(distinct[0], -np.inf)
+        right = np.nextafter(distinct[-1], np.inf)
+        return np.concatenate(([left], midpoints, [right]))
+    return edges
+
+
 def population_stability_index(reference, current, bins: int = 10) -> float:
-    """PSI for one numeric feature. Reference quantiles define the bins."""
+    """PSI for one numeric feature. Reference values define the bins."""
     reference = np.asarray(reference, dtype=float).ravel()
     current = np.asarray(current, dtype=float).ravel()
     if reference.size < 2 or current.size < 1 or not np.isfinite(reference).all() or not np.isfinite(current).all():
         raise ValueError("PSI inputs must be finite, with at least two reference values")
     if not 2 <= bins <= 20:
         raise ValueError("PSI bins must be from 2 to 20")
-    edges = np.unique(np.quantile(reference, np.linspace(0, 1, bins + 1)))
-    if edges.size < 2:
-        edges = np.array([edges[0], np.nextafter(edges[0], np.inf)])
+    edges = _psi_edges(reference, bins)
     reference_counts, _ = np.histogram(reference, bins=edges)
     current_counts, _ = np.histogram(current, bins=edges)
     reference_counts = np.append(reference_counts, reference.size - reference_counts.sum())
@@ -118,7 +136,7 @@ def run(payload: dict) -> dict:
             "limitations": ["Detects covariate shift, not concept drift or a measured reduction in model quality. Labels and outcome evaluation are needed for that.",
                             "KS assumptions and Holm correction do not handle repeated sequential monitoring or time-series dependence.",
                             "The domain classifier uses a random holdout; use time-aware splits for temporally dependent data. Thresholds require application-specific validation.",
-                            "PSI bins by reference quantiles and compares shares. The default threshold 0.25 is a monitoring convention, not a significance test. Values that stay inside one reference bin can look stable, and a constant reference column makes any new value look like a bin change.",
+                            "PSI uses reference quantile bins, except a low-cardinality feature is split at the midpoints between its distinct values. The default threshold 0.25 is a monitoring convention, not a significance test. A move that stays inside one of those bins can look stable, and a constant reference column makes any new value look like a bin change.",
                             "comparison counts KS-plus-Wasserstein flags against PSI flags on this window. It is not a production benchmark, and neither flag shows that model quality changed."]}
 
 
