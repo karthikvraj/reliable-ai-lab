@@ -17,6 +17,17 @@ _TIME_SECONDS = {
     "hours": Decimal("3600"),
 }
 _NEGATION = re.compile(r"\b(no|not|never|without|cannot)\b", re.I)
+# Capitalized name, then "uses", then a number. The verb is case-insensitive; the name is not.
+_ASSOCIATION = re.compile(
+    r"\b(?P<entity>(?:[A-Z][\w]*)(?:\s+[A-Z][\w]*)*)\s+(?i:uses)\s+"
+    r"(?P<number>-?\d+(?:\.\d+)?%?)(?:\s+(?P<unit>seconds?|minutes?|hours?))?\b"
+)
+
+
+def _normalized_quantity(number_text: str, unit: str | None):
+    if unit and not number_text.endswith("%"):
+        return ("time", Decimal(number_text) * _TIME_SECONDS[unit.lower()])
+    return ("number", number_text)
 
 
 def _numeric_values(value: str) -> list[tuple[str, tuple[str, Decimal | str]]]:
@@ -24,12 +35,20 @@ def _numeric_values(value: str) -> list[tuple[str, tuple[str, Decimal | str]]]:
     for match in _QUANTITIES.finditer(value):
         number_text = match.group("number")
         unit = match.group("unit")
-        if unit and not number_text.endswith("%"):
-            normalized = ("time", Decimal(number_text) * _TIME_SECONDS[unit.lower()])
-        else:
-            normalized = ("number", number_text)
-        result.append((number_text, normalized))
+        result.append((number_text, _normalized_quantity(number_text, unit)))
     return result
+
+
+def _associations(value: str) -> list[dict]:
+    """Pairs from the narrow pattern `<Capitalized name> uses <quantity>`."""
+    found = []
+    for match in _ASSOCIATION.finditer(value):
+        number_text = match.group("number")
+        unit = match.group("unit")
+        display = f"{number_text} {unit}" if unit else number_text
+        found.append({"entity": match.group("entity"), "key": match.group("entity").casefold(),
+                      "normalized": _normalized_quantity(number_text, unit), "display": display})
+    return found
 
 
 def check_claim(claim: str, sources: list[dict], source_ids: list[str],
