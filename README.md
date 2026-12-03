@@ -126,7 +126,7 @@ Together these provide three entry points: **grounding reliability**, **agent re
 
 | Project | What it tests |
 |---|---|
-| [Evidence Gate](projects/evidence-gate) | Citation validity, changed numbers and negation in cited claims |
+| [Evidence Gate](projects/evidence-gate) | Citation validity, changed numbers, same-sentence entity swaps, and negation in cited claims |
 | [Budget RAG](projects/budget-rag) | Context selection under a fixed word budget |
 | [Repair Agent](projects/repair-agent) | Plan validation, bounded repairs and stop conditions |
 | [Incident Room](projects/incident-room) | Telemetry changes and related runbook passages |
