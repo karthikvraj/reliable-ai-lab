@@ -110,6 +110,8 @@ def check_claim(claim: str, sources: list[dict], source_ids: list[str],
         status = "insufficient_evidence"
     elif absent_numbers:
         status = "numeric_review"
+    elif swaps:
+        status = "association_review"
     elif negation_mismatch:
         status = "negation_review"
     else:
