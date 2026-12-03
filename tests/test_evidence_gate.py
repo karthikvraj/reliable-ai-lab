@@ -38,6 +38,57 @@ def test_changed_time_quantity_still_needs_review():
     assert result['unmatched_numbers'] == ['2']
 
 
+def test_matching_entity_assignments_stay_supported():
+    evidence = "Service Alpha uses 60 seconds and Service Beta uses 600 seconds."
+    result = m.check_claim(evidence, [{"id": "svc", "text": evidence}], ["svc"])
+    assert result["status"] == "lexically_supported"
+    assert result["association_swaps"] == []
+
+
+def test_swapped_entity_values_need_review():
+    evidence = "Service Alpha uses 60 seconds and Service Beta uses 600 seconds."
+    result = m.check_claim(
+        "Service Alpha uses 600 seconds and Service Beta uses 60 seconds.",
+        [{"id": "svc", "text": evidence}],
+        ["svc"],
+    )
+    assert result["status"] == "association_review"
+    assert result["unmatched_numbers"] == []
+    assert result["association_swaps"] == [
+        {"entity": "Service Alpha", "claim_value": "600 seconds", "evidence_value": "60 seconds"},
+        {"entity": "Service Beta", "claim_value": "60 seconds", "evidence_value": "600 seconds"},
+    ]
+
+
+def test_equivalent_time_is_not_an_entity_swap():
+    evidence = "Service Alpha uses 60 seconds and Service Beta uses 600 seconds."
+    result = m.check_claim(
+        "Service Alpha uses 1 minute and Service Beta uses 600 seconds.",
+        [{"id": "svc", "text": evidence}],
+        ["svc"],
+    )
+    assert result["status"] == "lexically_supported"
+    assert result["association_swaps"] == []
+
+
+def test_paraphrase_and_split_sentences_are_not_called_swaps():
+    evidence = "Service Alpha uses 60 seconds and Service Beta uses 600 seconds."
+    paraphrase = m.check_claim(
+        "Alpha is at 600 seconds while Beta remains at 60 seconds.",
+        [{"id": "svc", "text": evidence}],
+        ["svc"],
+    )
+    assert paraphrase["association_swaps"] == []
+    assert paraphrase["status"] != "association_review"
+    split = m.check_claim(
+        "Service Alpha uses 600 seconds and Service Beta uses 60 seconds.",
+        [{"id": "svc", "text": "Service Alpha uses 60 seconds. Service Beta uses 600 seconds."}],
+        ["svc"],
+    )
+    assert split["status"] == "numeric_review"
+    assert split["association_swaps"] == []
+
+
 def test_unrecognized_time_units_are_not_converted():
     result = m.check_claim(
         'The cache time to live is 1 day.',
