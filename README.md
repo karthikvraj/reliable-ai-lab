@@ -193,7 +193,7 @@ python -m reliable_ai_lab sample gpu-guard --output input.json
 python -m reliable_ai_lab run gpu-guard --input input.json --output result.json
 ```
 
-Only use data you are allowed to share with the local process. Repair Agent also has an optional local Ollama adapter, selected explicitly with `--ollama-model YOUR_INSTALLED_MODEL`. Other projects do not use a model provider.
+Only use data you are allowed to share with the local process. Repair Agent also has an optional local Ollama adapter, selected explicitly with `--ollama-model YOUR_INSTALLED_MODEL`. That request stays on `127.0.0.1:11434`. If the local model is unavailable, the deterministic repairer is used instead. Other projects do not use a model provider.
 
 ## Community contributors
 
