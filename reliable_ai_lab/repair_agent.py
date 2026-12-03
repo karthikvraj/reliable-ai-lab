@@ -127,6 +127,7 @@ def run(payload: dict, planner: Callable | None = None) -> dict:
     planner = planner or repair
     events, seen = [], set()
     status = "stopped"
+    fallbacks = 0
     for attempt in range(1, attempts + 1):
         errors = validate(plan, sources)
         body = {"attempt": attempt, "plan": copy.deepcopy(plan), "errors": errors,
@@ -140,14 +141,21 @@ def run(payload: dict, planner: Callable | None = None) -> dict:
         if identity in seen or attempt == attempts:
             break
         seen.add(identity)
-        plan = planner(copy.deepcopy(plan), errors, sources)
-    return {"project": "repair-agent", "decision": status, "adapter": _adapter_report(planner),
+        try:
+            plan = planner(copy.deepcopy(plan), errors, sources)
+        except LocalModelError:
+            plan = repair(copy.deepcopy(plan), errors, sources)
+            fallbacks += 1
+    adapter = _adapter_report(planner)
+    adapter["fallbacks"] = fallbacks
+    return {"project": "repair-agent", "decision": status, "adapter": adapter,
             "metrics": {"attempts": len(events), "remaining_validation_errors": len(events[-1]["errors"]),
                         "actions_executed": 0, "audit_chain_valid": verify_audit(events)},
             "plan": plan, "audit": events,
             "limitations": ["The default repairer is deterministic, not an LLM. Local Ollama is optional and opt-in.",
                             "Validation checks plan shape and references, not whether the hypothesis is true.",
-                            "An unkeyed hash chain detects accidental edits, not malicious rewriting or truncation. No autonomous execution exists."]}
+                            "An unkeyed hash chain detects accidental edits, not malicious rewriting or truncation. No autonomous execution exists.",
+                            "If an opted-in local model is unreachable or does not return a JSON object, that attempt uses the deterministic repairer. No other host is tried."]}
 
 
 def sample(seed: int = 7) -> dict:
