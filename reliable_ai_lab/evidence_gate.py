@@ -141,6 +141,7 @@ def run(payload: dict) -> dict:
             "limitations": ["Similarity is not a probability of truth.",
                             "Numeric comparison normalizes only full singular/plural spellings of seconds, minutes and hours; abbreviations, bare values and other units are not converted.",
                             "Numbers and negations are heuristic checks; paraphrases, unsupported or ambiguous units, entities and multi-hop claims can be misclassified.",
+                            "association_review only compares a capitalized name, the word uses, and a quantity in the same sentence. A paraphrase or a value stated in another sentence is not treated as a swap, and the flag is not proof the claim is false.",
                             "A passing lexical check must not authorize a consequential action."]}
 
 
