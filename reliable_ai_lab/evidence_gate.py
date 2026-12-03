@@ -92,9 +92,9 @@ def check_claim(claim: str, sources: list[dict], source_ids: list[str],
     missing = sorted(set(source_ids) - set(known))
     if missing:
         return {"claim": claim, "status": "invalid_citation", "missing_sources": missing,
-                "similarity": 0.0, "evidence": None}
+                "similarity": 0.0, "evidence": None, "association_swaps": []}
     if not source_ids:
-        return {"claim": claim, "status": "uncited", "similarity": 0.0, "evidence": None}
+        return {"claim": claim, "status": "uncited", "similarity": 0.0, "evidence": None, "association_swaps": []}
     candidates = [(ident, sentence) for ident in dict.fromkeys(source_ids)
                   for sentence in sentences(known[ident]["text"])]
     scores, _ = lexical_index([s for _, s in candidates], claim)
@@ -105,6 +105,7 @@ def check_claim(claim: str, sources: list[dict], source_ids: list[str],
     absent_numbers = sorted({number_text for number_text, normalized in _numeric_values(claim)
                              if normalized not in evidence_numbers})
     negation_mismatch = bool(_NEGATION.search(claim)) != bool(_NEGATION.search(evidence))
+    swaps = association_swaps(claim, evidence)
     if score <= 0 or score < threshold:
         status = "insufficient_evidence"
     elif absent_numbers:
@@ -115,7 +116,8 @@ def check_claim(claim: str, sources: list[dict], source_ids: list[str],
         status = "lexically_supported"
     return {"claim": claim, "status": status, "similarity": round(score, 6),
             "evidence": {"source_id": ident, "quote": evidence},
-            "unmatched_numbers": absent_numbers, "negation_mismatch": negation_mismatch}
+            "unmatched_numbers": absent_numbers, "negation_mismatch": negation_mismatch,
+            "association_swaps": swaps}
 
 
 def run(payload: dict) -> dict:
