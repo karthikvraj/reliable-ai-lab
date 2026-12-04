@@ -10,7 +10,7 @@ Karthik Coimbatore Varadaraj · v0.1.1
 
 LLM answers can cite real documents while introducing unsupported numbers or claims.
 
-Resolve citations, split cited text into sentences, rank lexical overlap, normalize recognized time quantities to seconds, and flag unmatched numbers and negation changes. Keep the exact supporting excerpt.
+Resolve citations, split cited text into sentences, rank lexical overlap, normalize recognized time quantities to seconds, and flag unmatched numbers and negation changes. Keep the exact supporting excerpt. A separate check looks for a capitalized name followed by `uses` and a quantity. If that quantity is in the cited sentence but attached to the other name, the claim is marked `association_review`.
 
 ## Run
 
@@ -40,6 +40,12 @@ The `sample` command writes a valid input. See `run()` in the implementation for
 
 Try changing 128 requests to 256 requests, removing a citation, or reversing a negation.
 
+Or use one sentence as both the source and the claim: `Service Alpha uses 60 seconds and Service Beta uses 600 seconds.` That assignment passes. Exchange the two durations in the claim. Both numbers still occur in the source, and the status becomes `association_review`.
+
+## What the association check misses
+
+The reader only sees a capitalized name, the word `uses`, and a number in the same sentence. `Alpha is at 600 seconds` is not compared. A name in one sentence and its quantity in the next are not linked, so that case can fall through to the older numeric check or to no association flag at all. `association_review` is a prompt to look at the excerpt. It is not a finding that the claim is false.
+
 ## Example results
 
 Seed 7, using synthetic or hand-authored data. These results illustrate the code; they are not production benchmarks. Small numeric differences can occur across dependency versions.
@@ -59,6 +65,7 @@ Seed 7, using synthetic or hand-authored data. These results illustrate the code
 - Similarity is not a probability of truth.
 - Numeric comparison normalizes only full singular/plural spellings of seconds, minutes and hours; abbreviations, bare values and other units are not converted.
 - Numbers and negations are heuristic checks; paraphrases, unsupported or ambiguous units, entities and multi-hop claims can be misclassified.
+- association_review only compares a capitalized name, the word uses, and a quantity in the same sentence. A paraphrase or a value stated in another sentence is not treated as a swap, and the flag is not proof the claim is false.
 - A passing lexical check must not authorize a consequential action.
 
 ## Next work

@@ -3,7 +3,7 @@ from __future__ import annotations
 import importlib
 
 PROJECTS = {
-    "evidence-gate": {"title": "Evidence Gate", "module": "evidence_gate", "tagline": "Check cited claims against source text.", "category": "Evidence", "method": "TF-IDF claim screening and citation validation"},
+    "evidence-gate": {"title": "Evidence Gate", "module": "evidence_gate", "tagline": "Check cited claims against source text.", "category": "Evidence", "method": "TF-IDF claim screening, citation checks, and same-sentence entity swaps"},
     "budget-rag": {"title": "Budget RAG", "module": "budget_rag", "tagline": "Select context within a word budget.", "category": "Retrieval", "method": "Cost-aware greedy maximum marginal relevance"},
     "repair-agent": {"title": "Repair Agent", "module": "repair_agent", "tagline": "Validate and repair plans without executing them.", "category": "Agents", "method": "Bounded validation-repair loop; optional local LLM"},
     "incident-room": {"title": "Incident Room", "module": "incident_room", "tagline": "Match telemetry changes to runbook passages.", "category": "Operations", "method": "Isolation Forest, robust shifts and runbook retrieval"},
