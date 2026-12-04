@@ -10,7 +10,7 @@ Karthik Coimbatore Varadaraj · v0.1.1
 
 A plan that looks plausible can contain invented references or unauthorized actions.
 
-Validate references, required fields and an action allowlist. Run a bounded repair loop, detect repeated plans and keep a hash-linked audit trace. All plans require human review.
+Validate references, required fields and an action allowlist. Run a bounded repair loop, detect repeated plans and keep a hash-linked audit trace. All plans require human review. The default repairer is deterministic. A local Ollama model is used only when you pass `--ollama-model`.
 
 ## Run
 
@@ -38,7 +38,15 @@ The `sample` command writes a valid input. See `run()` in the implementation for
 
 ## Try a change
 
-Delete hypothesis. The agent should stop rather than manufacture one. The optional Ollama path is explicit opt-in.
+Delete hypothesis. The agent should stop rather than manufacture one.
+
+To ask a local model for a plan instead, run Ollama yourself and then:
+
+```bash
+python -m reliable_ai_lab run repair-agent --input input.json --ollama-model YOUR_LOCAL_MODEL
+```
+
+The request goes to `http://127.0.0.1:11434` and nowhere else. Proxy environment variables are ignored, redirects are refused, and a URL that is not `http://127.0.0.1` or `http://localhost` with an explicit port is rejected before any connection. The prompt includes the plan, the validation errors, and the source text, so do not put secrets or private runbooks in that input. If Ollama is not running, or the response is not a JSON object, that attempt uses the deterministic repairer. `adapter.fallbacks` counts those replacements. `adapter.endpoint` is the loopback host when a model was requested, and null on the default path. No action is executed either way.
 
 ## Example results
 
@@ -60,6 +68,8 @@ Seed 7, using synthetic or hand-authored data. These results illustrate the code
 - The default repairer is deterministic, not an LLM. Local Ollama is optional and opt-in.
 - Validation checks plan shape and references, not whether the hypothesis is true.
 - An unkeyed hash chain detects accidental edits, not malicious rewriting or truncation. No autonomous execution exists.
+- If an opted-in local model is unreachable or does not return a JSON object, that attempt uses the deterministic repairer. No other host is tried.
+- Sending a plan to a local model does not make the model a security boundary. Review the model's provenance and license, and keep private material out of the prompt.
 
 ## Next work
 
