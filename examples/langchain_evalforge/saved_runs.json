@@ -1,0 +1,37 @@
+[
+  {
+    "id": "flat-1",
+    "input": "How many requests can the pool serve?",
+    "output": "128 requests",
+    "reference": "128 requests",
+    "baseline_answer": "64 requests",
+    "confidence": 0.96,
+    "latency_ms": 100,
+    "cost_usd": 0.0001,
+    "group": "runbook"
+  },
+  {
+    "id": "qa-1",
+    "query": "What is the cache TTL?",
+    "result": "600 seconds",
+    "answer": "60 seconds",
+    "baseline_answer": "60 seconds",
+    "confidence": 0.4,
+    "latency_ms": 117,
+    "cost_usd": 0.0001,
+    "group": "runbook"
+  },
+  {
+    "id": "chat-1",
+    "messages": [
+      {"type": "human", "content": "Who approves the change?"},
+      {"type": "ai", "content": "human approval"}
+    ],
+    "reference": "human approval",
+    "baseline_answer": "human approval",
+    "confidence": 0.88,
+    "latency_ms": 134,
+    "cost_usd": 0.0001,
+    "group": "operations"
+  }
+]

@@ -8,6 +8,7 @@ Reliable AI Lab is evolving from a collection of experiments into a cohesive, lo
 - Grounding, RAG, agent, drift, GPU, inference and rollout reliability examples
 - CLI, browser playground and standalone project bundles
 - Reproducible synthetic or hand-authored examples
+- Optional LangChain saved-run example, kept outside the default install
 
 ## Next: cohesive toolkit
 
