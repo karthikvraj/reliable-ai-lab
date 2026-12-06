@@ -2,15 +2,15 @@
 
 Validate and repair plans without executing them.
 
-Karthik Coimbatore Varadaraj · v0.1.1
+Karthik Coimbatore Varadaraj · v0.2.1
 
-[Lab README](../../README.md) · [Download ZIP](../../../../releases/download/reliable-ai-lab-v0.1.1/repair-agent-v0.1.1.zip)
+[Lab README](../../README.md) · [Download ZIP](../../../../releases/download/reliable-ai-lab-v0.2.1/repair-agent-v0.2.1.zip)
 
 ## What it does
 
 A plan that looks plausible can contain invented references or unauthorized actions.
 
-Validate references, required fields and an action allowlist. Run a bounded repair loop, detect repeated plans and keep a hash-linked audit trace. All plans require human review.
+Validate references, required fields and an action allowlist. Run a bounded repair loop, detect repeated plans and keep a hash-linked audit trace. All plans require human review. The optional local model receives the plan, validation errors, and source text through loopback. A failed request uses deterministic repair and increments `adapter.fallbacks`.
 
 ## Run
 
@@ -38,7 +38,7 @@ The `sample` command writes a valid input. See `run()` in the implementation for
 
 ## Try a change
 
-Delete hypothesis. The agent should stop rather than manufacture one. The optional Ollama path is explicit opt-in.
+For an installed local model, use `python -m reliable_ai_lab run repair-agent --input input.json --ollama-model YOUR_LOCAL_MODEL`. The default command uses deterministic repair.
 
 ## Example results
 
@@ -60,6 +60,7 @@ Seed 7, using synthetic or hand-authored data. These results illustrate the code
 - The default repairer is deterministic, not an LLM. Local Ollama is optional and opt-in.
 - Validation checks plan shape and references, not whether the hypothesis is true.
 - An unkeyed hash chain detects accidental edits, not malicious rewriting or truncation. No autonomous execution exists.
+- If an opted-in local model is unreachable or does not return a JSON object, that attempt uses the deterministic repairer. No other host is tried.
 
 ## Next work
 

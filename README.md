@@ -195,6 +195,10 @@ python -m reliable_ai_lab run gpu-guard --input input.json --output result.json
 
 Only use data you are allowed to share with the local process. Repair Agent also has an optional local Ollama adapter, selected explicitly with `--ollama-model YOUR_INSTALLED_MODEL`. Other projects do not use a model provider.
 
+## Optional LangChain example
+
+Evaluate saved model outputs with the [LangChain-to-EvalForge example](examples/langchain_evalforge/README.md). It runs offline and uses the standard lab installation.
+
 ## Community contributors
 
 Reliable AI Lab welcomes and credits external contributions.

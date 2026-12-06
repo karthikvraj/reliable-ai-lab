@@ -18,20 +18,20 @@ from reliable_ai_lab.registry import PROJECTS, get_project
 
 DETAILS = {
 'evidence-gate': ('LLM answers can cite real documents while introducing unsupported numbers or claims.',
- 'Resolve citations, split cited text into sentences, rank lexical overlap, normalize recognized time quantities to seconds, and flag unmatched numbers and negation changes. Keep the exact supporting excerpt.',
+ 'Resolve citations, split cited text into sentences, rank lexical overlap, normalize recognized time quantities to seconds, and flag unmatched numbers, negation changes, and a quantity assigned to the wrong named entity. Keep the exact supporting excerpt.',
  'Replace lexical screening with a separately evaluated entailment model; expand time-unit coverage and add multilingual and adversarial datasets.',
  ['sources: unique id/text records','claims: text plus source_ids','threshold: lexical similarity cutoff, default 0.35'],
- 'Try changing 128 requests to 256 requests, removing a citation, or reversing a negation.'),
+ 'Try changing 128 requests to 256 requests, removing a citation, or swapping the quantities in a sentence such as `Service Alpha uses 60 seconds and Service Beta uses 600 seconds.`'),
 'budget-rag': ('A fixed number of retrieved chunks can exceed a context budget or repeat the same information.',
  'Use TF-IDF relevance, diversity penalties and a length-aware greedy selector. Compare its word count with a fixed-top-three retrieval baseline.',
  'Add tokenizer-specific budgets, dense retrieval and answer-quality evaluation before claiming context or cost improvements.',
  ['documents: unique id/text records','query: nonempty question','word_budget: positive whitespace-word limit','expected_source_ids: optional labeled source set'],
  'Reduce word_budget from 38 to 15. Compare selected_words with fixed_top3_words.'),
 'repair-agent': ('A plan that looks plausible can contain invented references or unauthorized actions.',
- 'Validate references, required fields and an action allowlist. Run a bounded repair loop, detect repeated plans and keep a hash-linked audit trace. All plans require human review.',
+ 'Validate references, required fields and an action allowlist. Run a bounded repair loop, detect repeated plans and keep a hash-linked audit trace. All plans require human review. The optional local model receives the plan, validation errors, and source text through loopback. A failed request uses deterministic repair and increments `adapter.fallbacks`.',
  'Evaluate the optional local model adapter on adversarial plans. Add authenticated audit storage; do not confuse schema validation with reasoning correctness.',
  ['sources: unique id/text records','plan: hypothesis/source_ids/actions/human_approval_required','max_attempts: 1..5'],
- 'Delete hypothesis. The agent should stop rather than manufacture one. The optional Ollama path is explicit opt-in.'),
+ 'For an installed local model, use `python -m reliable_ai_lab run repair-agent --input input.json --ollama-model YOUR_LOCAL_MODEL`. The default command uses deterministic repair.'),
 'incident-room': ('On-call engineers need evidence that connects a telemetry change to relevant operational guidance.',
  'Fit an Isolation Forest on the reference window, compute robust median shifts and retrieve relevant runbook text. Combine observations in a non-executing triage report.',
  'Integrate approved telemetry schemas, time-aware validation and operator feedback. Evaluate against labeled incidents before paging anyone.',
@@ -63,10 +63,11 @@ DETAILS = {
  ['nodes: unique component names','edges: dependency-to-consumer pairs','observed: component-to-boolean symptom mapping','training_cases and priors: optional labeled model inputs'],
  'Mark every observed node healthy. Compare no_fault against the original shared-fabric hypothesis.'),
 'drift-radar': ('Inputs can change after deployment without an immediate visible change in aggregate metrics.',
- 'Run per-feature two-sample KS tests with Holm correction and a standardized Wasserstein effect filter. Separately train a reference/current classifier and report its held-out AUC.',
+ 'Run per-feature two-sample KS tests with Holm correction and a standardized Wasserstein effect filter. Compare their flags with population stability index (PSI) using reference quantiles or midpoint bins for low-cardinality features. Empty shares are floored at 1e-4 and renormalized. Separately train a reference/current classifier and report its held-out AUC.',
  'Add time-aware splits, sequential false-alert controls and labeled outcome evaluation; input drift alone is not concept drift.',
- ['reference and current: matching numeric matrices','feature_names: ordered unique feature names','alpha and minimum_effect: statistical and practical filters'],
- 'Set current equal to reference. Feature-shift flags should disappear.')
+ ['reference and current: matching numeric matrices','feature_names: ordered unique feature names','alpha and minimum_effect: statistical and practical filters',
+  'psi_bins: 2 to 20, default 10', 'psi_threshold: 0 to 10, default 0.25'],
+ 'Set current equal to reference. Both kinds of flags should disappear at the default thresholds. Reversing binary counts from 95:5 to 5:95 gives a PSI of about 5.30.')
 }
 
 
@@ -160,7 +161,7 @@ The examples contain no employer or customer data. The lab code is MIT-licensed;
 def zip_directory(folder, destination, label):
     with zipfile.ZipFile(destination,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
         for file in sorted(folder.rglob('*')):
-            if folder == ROOT and file.relative_to(folder).parts[0] not in {'reliable_ai_lab','tests','scripts','projects','docs','.github','pyproject.toml','README.md','LICENSE','LICENSE_SCOPE.md','SECURITY.md','CONTRIBUTING.md','CITATION.cff','.gitignore'}:
+            if folder == ROOT and file.relative_to(folder).parts[0] not in {'reliable_ai_lab','tests','scripts','projects','examples','docs','.github','pyproject.toml','README.md','LICENSE','LICENSE_SCOPE.md','SECURITY.md','CONTRIBUTING.md','CITATION.cff','.gitignore'}:
                 continue
             if file.is_file() and not any(part in {'__pycache__','.pytest_cache','.git','dist','build'} or part.endswith('.egg-info') for part in file.relative_to(folder).parts):
                 info=zipfile.ZipInfo(str(Path(label)/file.relative_to(folder)),date_time=(2026,9,26,0,0,0))
