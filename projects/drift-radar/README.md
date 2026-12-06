@@ -2,15 +2,15 @@
 
 Measure changes in input distributions.
 
-Karthik Coimbatore Varadaraj · v0.1.1
+Karthik Coimbatore Varadaraj · v0.2.1
 
-[Lab README](../../README.md) · [Download ZIP](../../../../releases/download/reliable-ai-lab-v0.1.1/drift-radar-v0.1.1.zip)
+[Lab README](../../README.md) · [Download ZIP](../../../../releases/download/reliable-ai-lab-v0.2.1/drift-radar-v0.2.1.zip)
 
 ## What it does
 
 Inputs can change after deployment without an immediate visible change in aggregate metrics.
 
-Run per-feature two-sample KS tests with Holm correction and a standardized Wasserstein effect filter. Separately train a reference/current classifier and report its held-out AUC.
+Run per-feature two-sample KS tests with Holm correction and a standardized Wasserstein effect filter. Compare their flags with population stability index (PSI) using reference quantiles or midpoint bins for low-cardinality features. Empty shares are floored at 1e-4 and renormalized. Separately train a reference/current classifier and report its held-out AUC.
 
 ## Run
 
@@ -33,12 +33,14 @@ On Windows, activate with `.venv\Scripts\activate`. The browser app runs at `htt
 - reference and current: matching numeric matrices
 - feature_names: ordered unique feature names
 - alpha and minimum_effect: statistical and practical filters
+- psi_bins: 2 to 20, default 10
+- psi_threshold: 0 to 10, default 0.25
 
 The `sample` command writes a valid input. See `run()` in the implementation for parameter limits. Matrices use rows for observations and columns in `feature_names` order.
 
 ## Try a change
 
-Set current equal to reference. Feature-shift flags should disappear.
+Set current equal to reference. Both kinds of flags should disappear at the default thresholds. Reversing binary counts from 95:5 to 5:95 gives a PSI of about 5.30.
 
 ## Example results
 
@@ -52,6 +54,9 @@ Seed 7, using synthetic or hand-authored data. These results illustrate the code
 | reference_rows | 400 |
 | current_rows | 400 |
 | classifier_holdout_rows | 240 |
+| psi_flagged_features | 2 |
+| psi_threshold | 0.25 |
+| psi_bins | 10 |
 
 ## Code and tests
 
@@ -62,6 +67,8 @@ Seed 7, using synthetic or hand-authored data. These results illustrate the code
 - Detects covariate shift, not concept drift or a measured reduction in model quality. Labels and outcome evaluation are needed for that.
 - KS assumptions and Holm correction do not handle repeated sequential monitoring or time-series dependence.
 - The domain classifier uses a random holdout; use time-aware splits for temporally dependent data. Thresholds require application-specific validation.
+- PSI uses reference quantile bins, except a low-cardinality feature is split at the midpoints between its distinct values. The default threshold 0.25 is a monitoring convention, not a significance test. A move that stays inside one of those bins can look stable, and a constant reference column makes any new value look like a bin change.
+- comparison counts KS-plus-Wasserstein flags against PSI flags on this window. It is not a production benchmark, and neither flag shows that model quality changed.
 
 ## Next work
 

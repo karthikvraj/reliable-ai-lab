@@ -2,15 +2,15 @@
 
 Check cited claims against source text.
 
-Karthik Coimbatore Varadaraj · v0.1.1
+Karthik Coimbatore Varadaraj · v0.2.1
 
-[Lab README](../../README.md) · [Download ZIP](../../../../releases/download/reliable-ai-lab-v0.1.1/evidence-gate-v0.1.1.zip)
+[Lab README](../../README.md) · [Download ZIP](../../../../releases/download/reliable-ai-lab-v0.2.1/evidence-gate-v0.2.1.zip)
 
 ## What it does
 
 LLM answers can cite real documents while introducing unsupported numbers or claims.
 
-Resolve citations, split cited text into sentences, rank lexical overlap, normalize recognized time quantities to seconds, and flag unmatched numbers and negation changes. Keep the exact supporting excerpt.
+Resolve citations, split cited text into sentences, rank lexical overlap, normalize recognized time quantities to seconds, and flag unmatched numbers, negation changes, and a quantity assigned to the wrong named entity. Keep the exact supporting excerpt.
 
 ## Run
 
@@ -38,7 +38,7 @@ The `sample` command writes a valid input. See `run()` in the implementation for
 
 ## Try a change
 
-Try changing 128 requests to 256 requests, removing a citation, or reversing a negation.
+Try changing 128 requests to 256 requests, removing a citation, or swapping the quantities in a sentence such as `Service Alpha uses 60 seconds and Service Beta uses 600 seconds.`
 
 ## Example results
 
@@ -59,6 +59,7 @@ Seed 7, using synthetic or hand-authored data. These results illustrate the code
 - Similarity is not a probability of truth.
 - Numeric comparison normalizes only full singular/plural spellings of seconds, minutes and hours; abbreviations, bare values and other units are not converted.
 - Numbers and negations are heuristic checks; paraphrases, unsupported or ambiguous units, entities and multi-hop claims can be misclassified.
+- association_review only compares a capitalized name, the word uses, and a quantity in the same sentence. A paraphrase or a value stated in another sentence is not treated as a swap, and the flag is not proof the claim is false.
 - A passing lexical check must not authorize a consequential action.
 
 ## Next work

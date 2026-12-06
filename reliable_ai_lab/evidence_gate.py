@@ -17,6 +17,17 @@ _TIME_SECONDS = {
     "hours": Decimal("3600"),
 }
 _NEGATION = re.compile(r"\b(no|not|never|without|cannot)\b", re.I)
+# Capitalized name, then "uses", then a number. The verb is case-insensitive; the name is not.
+_ASSOCIATION = re.compile(
+    r"\b(?P<entity>(?:[A-Z][\w]*)(?:\s+[A-Z][\w]*)*)\s+(?i:uses)\s+"
+    rf"(?i:{_QUANTITIES.pattern})"
+)
+
+
+def _normalized_quantity(number_text: str, unit: str | None):
+    if unit and not number_text.endswith("%"):
+        return ("time", Decimal(number_text) * _TIME_SECONDS[unit.lower()])
+    return ("number", number_text)
 
 
 def _numeric_values(value: str) -> list[tuple[str, tuple[str, Decimal | str]]]:
@@ -24,12 +35,51 @@ def _numeric_values(value: str) -> list[tuple[str, tuple[str, Decimal | str]]]:
     for match in _QUANTITIES.finditer(value):
         number_text = match.group("number")
         unit = match.group("unit")
-        if unit and not number_text.endswith("%"):
-            normalized = ("time", Decimal(number_text) * _TIME_SECONDS[unit.lower()])
-        else:
-            normalized = ("number", number_text)
-        result.append((number_text, normalized))
+        result.append((number_text, _normalized_quantity(number_text, unit)))
     return result
+
+
+def _associations(value: str) -> list[dict]:
+    """Pairs from the narrow pattern `<Capitalized name> uses <quantity>`."""
+    found = []
+    for match in _ASSOCIATION.finditer(value):
+        number_text = match.group("number")
+        unit = match.group("unit")
+        display = f"{number_text} {unit}" if unit else number_text
+        found.append({"entity": match.group("entity"), "key": match.group("entity").casefold(),
+                      "normalized": _normalized_quantity(number_text, unit), "display": display})
+    return found
+
+
+def _entity_values(value: str) -> dict[str, dict]:
+    """One value per entity. An entity with two different quantities is left out."""
+    grouped: dict[str, dict] = {}
+    for item in _associations(value):
+        bucket = grouped.setdefault(item["key"], {"entity": item["entity"], "values": {}})
+        bucket["values"][item["normalized"]] = item["display"]
+    clean = {}
+    for key, bucket in grouped.items():
+        if len(bucket["values"]) == 1:
+            normalized, display = next(iter(bucket["values"].items()))
+            clean[key] = {"entity": bucket["entity"], "normalized": normalized, "display": display}
+    return clean
+
+
+def association_swaps(claim: str, evidence: str) -> list[dict]:
+    """Claim pairs whose quantity is present in the evidence, but on another entity."""
+    claim_map = _entity_values(claim)
+    evidence_map = _entity_values(evidence)
+    evidence_values = {row["normalized"] for row in evidence_map.values()}
+    swaps = []
+    for key, claim_row in claim_map.items():
+        evidence_row = evidence_map.get(key)
+        if evidence_row is None or claim_row["normalized"] == evidence_row["normalized"]:
+            continue
+        if claim_row["normalized"] not in evidence_values:
+            continue
+        swaps.append({"entity": claim_row["entity"], "claim_value": claim_row["display"],
+                      "evidence_value": evidence_row["display"]})
+    return swaps
 
 
 def check_claim(claim: str, sources: list[dict], source_ids: list[str],
@@ -42,9 +92,9 @@ def check_claim(claim: str, sources: list[dict], source_ids: list[str],
     missing = sorted(set(source_ids) - set(known))
     if missing:
         return {"claim": claim, "status": "invalid_citation", "missing_sources": missing,
-                "similarity": 0.0, "evidence": None}
+                "similarity": 0.0, "evidence": None, "association_swaps": []}
     if not source_ids:
-        return {"claim": claim, "status": "uncited", "similarity": 0.0, "evidence": None}
+        return {"claim": claim, "status": "uncited", "similarity": 0.0, "evidence": None, "association_swaps": []}
     candidates = [(ident, sentence) for ident in dict.fromkeys(source_ids)
                   for sentence in sentences(known[ident]["text"])]
     scores, _ = lexical_index([s for _, s in candidates], claim)
@@ -55,17 +105,21 @@ def check_claim(claim: str, sources: list[dict], source_ids: list[str],
     absent_numbers = sorted({number_text for number_text, normalized in _numeric_values(claim)
                              if normalized not in evidence_numbers})
     negation_mismatch = bool(_NEGATION.search(claim)) != bool(_NEGATION.search(evidence))
+    swaps = association_swaps(claim, evidence)
     if score <= 0 or score < threshold:
         status = "insufficient_evidence"
     elif absent_numbers:
         status = "numeric_review"
+    elif swaps:
+        status = "association_review"
     elif negation_mismatch:
         status = "negation_review"
     else:
         status = "lexically_supported"
     return {"claim": claim, "status": status, "similarity": round(score, 6),
             "evidence": {"source_id": ident, "quote": evidence},
-            "unmatched_numbers": absent_numbers, "negation_mismatch": negation_mismatch}
+            "unmatched_numbers": absent_numbers, "negation_mismatch": negation_mismatch,
+            "association_swaps": swaps}
 
 
 def run(payload: dict) -> dict:
@@ -87,6 +141,7 @@ def run(payload: dict) -> dict:
             "limitations": ["Similarity is not a probability of truth.",
                             "Numeric comparison normalizes only full singular/plural spellings of seconds, minutes and hours; abbreviations, bare values and other units are not converted.",
                             "Numbers and negations are heuristic checks; paraphrases, unsupported or ambiguous units, entities and multi-hop claims can be misclassified.",
+                            "association_review only compares a capitalized name, the word uses, and a quantity in the same sentence. A paraphrase or a value stated in another sentence is not treated as a swap, and the flag is not proof the claim is false.",
                             "A passing lexical check must not authorize a consequential action."]}
 
 
