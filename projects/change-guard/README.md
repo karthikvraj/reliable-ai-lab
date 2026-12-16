@@ -29,7 +29,10 @@ Use `--output report.json` to save the report. Change `target` in `example.json`
 
 - `services`: unique service IDs, criticality 1–5, and `depends_on` links. A link from `api` to `dns` means `api` may be affected when `dns` changes.
 - `change`: target, accountable owner, canary percentage, rollback and observation times, tested rollback, and health check availability.
-- `policy`: optional maximum canary percentage (default 10), maximum rollback minutes (15), and minimum observation minutes (10).
+- `policy_profile`: optional name of a profile from `profiles.json`. `standard` (the default) allows a canary up to 10%, rollback up to 15 minutes, and at least 10 minutes of observation. `strict` allows a canary up to 5%, rollback up to 10 minutes, and at least 30 minutes of observation. Add profiles by editing `profiles.json`; unknown names are rejected.
+- `policy`: optional explicit values for `max_canary_percent`, `max_rollback_minutes`, and `min_observation_minutes`. Any key here overrides the same key in the selected profile.
+
+The report includes `policy_profile` and the resolved `policy` values, so the thresholds that produced a decision are visible.
 
 The report lists every reachable downstream service and its hop distance. `criticality_exposure` is the sum of affected criticalities divided by the sum for all modeled services. It is **not** a calibrated risk probability.
 
