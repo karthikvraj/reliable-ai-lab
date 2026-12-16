@@ -21,14 +21,38 @@ jobs:
           python -m pip install --upgrade build twine
           python -m build
           python -m twine check dist/*
+      - name: Check package metadata
+        run: python scripts/check_package_metadata.py
       - uses: actions/upload-artifact@v4
         with:
           name: pypi-distributions
           path: dist/
           if-no-files-found: error
 
-  publish:
+  smoke:
     needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: pypi-distributions
+          path: dist/
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the built wheel into a clean environment
+        run: |
+          python -m venv "$RUNNER_TEMP/smoke"
+          "$RUNNER_TEMP/smoke/bin/python" -m pip install --upgrade pip
+          "$RUNNER_TEMP/smoke/bin/python" -m pip install dist/*.whl
+      - name: Import the package and run the CLI from outside the checkout
+        working-directory: ${{ runner.temp }}
+        run: |
+          "$RUNNER_TEMP/smoke/bin/python" -c "import reliable_ai_lab; print(reliable_ai_lab.__version__)"
+          "$RUNNER_TEMP/smoke/bin/python" -m reliable_ai_lab list
+
+  publish:
+    needs: [build, smoke]
     runs-on: ubuntu-latest
     environment:
       name: pypi
