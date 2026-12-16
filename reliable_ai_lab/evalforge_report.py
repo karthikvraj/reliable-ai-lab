@@ -10,6 +10,13 @@ import html
 from typing import Any
 
 
+def write_report(result: dict, path: Any) -> None:
+    """Render the result and write it to ``path`` as UTF-8 HTML."""
+    from pathlib import Path
+
+    Path(path).write_text(render(result), encoding="utf-8")
+
+
 def _check_result(result: Any) -> dict:
     if not isinstance(result, dict) or result.get("project") != "evalforge":
         raise ValueError("expected a result produced by reliable_ai_lab.evalforge.run()")
