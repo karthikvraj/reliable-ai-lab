@@ -41,6 +41,8 @@ The `sample` command writes a valid input. See `run()` in the implementation for
 
 Change lost_servers from 3 to 0. Read offered_utilization and steady_state_possible before interpreting p95 latency.
 
+To compare all four capacity-loss regimes at once, run the [capacity-loss pack](#capacity-loss-scenario-pack) instead of editing one input by hand.
+
 ## Capacity-loss scenario pack
 
 `capacity_loss_pack()` returns four synthetic cases on one fixed workload: 8 servers, 100 requests/s, 40 ms mean service time, seed 7. `run_capacity_loss_pack()` runs each case through the same `run()` function and returns a summary per case, labelled `simulation_only`.
