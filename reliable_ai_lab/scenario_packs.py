@@ -6,6 +6,8 @@ supported so far.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 from typing import Any
 
@@ -73,3 +75,47 @@ def validate_pack(pack: Any) -> dict:
         if missing and case["expected_status"] != "invalid_citation":
             raise ValueError(f"{where}: cites unknown source(s) {', '.join(missing)}")
     return pack
+
+
+_LIMITATIONS = [
+    "External pack results describe the supplied synthetic cases only; they are not estimates of production accuracy.",
+    "Results are not comparable to the bundled benchmark unless the pack, sources and configuration are controlled and shared.",
+    "Grounding checks are lexical heuristics from evidence_gate, not semantic truth verification.",
+]
+
+
+def run_scenario_pack(pack: dict) -> dict:
+    """Run a validated pack and return the same tracks/summary shape as the bundled benchmark."""
+    from . import evidence_gate
+
+    validate_pack(pack)
+    sources = documents(pack["sources"])
+    rows_by_track: dict[str, list[dict]] = {}
+    for case in pack["cases"]:
+        result = evidence_gate.check_claim(case["claim"], sources, case["source_ids"])
+        rows_by_track.setdefault(case["track"], []).append({
+            "id": case["id"],
+            "expected_status": case["expected_status"],
+            "observed_status": result["status"],
+            "similarity": result["similarity"],
+            "passed": result["status"] == case["expected_status"],
+        })
+    tracks = {}
+    for track, rows in sorted(rows_by_track.items()):
+        tracks[track] = {"cases": rows,
+                         "summary": {"passed": sum(r["passed"] for r in rows), "total": len(rows)}}
+    all_rows = [row for rows in rows_by_track.values() for row in rows]
+    passed = sum(r["passed"] for r in all_rows)
+    canonical = json.dumps(pack, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "kind": "external_scenario_pack",
+        "pack_id": pack["pack_id"],
+        "pack_sha256": hashlib.sha256(canonical.encode("utf-8")).hexdigest(),
+        "provenance": pack["provenance"],
+        "external_pack": True,
+        "comparable_to_bundled": False,
+        "tracks": tracks,
+        "summary": {"passed": passed, "total": len(all_rows), "all_passed": passed == len(all_rows)},
+        "limitations": list(_LIMITATIONS),
+    }
