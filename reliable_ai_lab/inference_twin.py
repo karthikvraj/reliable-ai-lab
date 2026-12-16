@@ -100,3 +100,22 @@ def capacity_loss_pack(seed: int = 7) -> list[dict]:
     base = {"_provenance": "Synthetic capacity-loss scenario; simulation only, not deployed-system measurements.",
             "seed": seed, "arrival_rps": 100, "service_ms": 40, "servers": 8, "requests": 1500}
     return [{**base, "name": case["name"], "lost_servers": case["lost_servers"]} for case in CAPACITY_LOSS_PACK]
+
+
+def run_capacity_loss_pack(seed: int = 7) -> list[dict]:
+    """Run every capacity-loss case through run() and summarize the simulated outcome."""
+    summaries = []
+    for case, payload in zip(CAPACITY_LOSS_PACK, capacity_loss_pack(seed)):
+        result = run(payload)
+        failure = result["server_loss_scenario"]
+        summaries.append({
+            "name": case["name"],
+            "lost_servers": payload["lost_servers"],
+            "offered_utilization": failure["offered_utilization"],
+            "steady_state_possible": failure["steady_state_possible"],
+            "baseline_p95_latency_ms": result["baseline"]["p95_latency_ms"],
+            "loss_p95_latency_ms": failure["p95_latency_ms"],
+            "failure_latency_multiplier": result["metrics"]["failure_latency_multiplier"],
+            "label": "simulation_only",
+        })
+    return summaries
