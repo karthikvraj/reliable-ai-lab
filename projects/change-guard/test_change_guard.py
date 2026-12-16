@@ -44,6 +44,36 @@ class ChangeGuardTests(unittest.TestCase):
         with self.assertRaises(module.ValidationError):
             module.evaluate(self.data)
 
+    def test_standard_profile_is_default(self):
+        self.data.pop("policy")
+        report = module.evaluate(self.data)
+        self.assertEqual(report["policy_profile"], "standard")
+        self.assertEqual(report["policy"], module.load_profiles()["standard"])
+
+    def test_strict_profile_flags_short_observation_on_isolated_change(self):
+        self.data["change"]["target"] = "offline-training"
+        self.data.pop("policy")  # the sample's explicit policy would override the profile
+        self.assertEqual(module.evaluate(self.data)["decision"], "READY_FOR_HUMAN_APPROVAL")
+        self.data["policy_profile"] = "strict"
+        report = module.evaluate(self.data)
+        self.assertEqual(report["decision"], "REVIEW")
+        self.assertEqual([x["code"] for x in report["findings"]], ["OBSERVATION_TOO_SHORT"])
+        self.assertEqual(report["policy"], module.load_profiles()["strict"])
+
+    def test_explicit_policy_overrides_profile_value(self):
+        self.data["change"]["target"] = "offline-training"
+        self.data["policy_profile"] = "strict"
+        self.data["policy"] = {"min_observation_minutes": 10}
+        report = module.evaluate(self.data)
+        self.assertEqual(report["decision"], "READY_FOR_HUMAN_APPROVAL")
+        self.assertEqual(report["policy"]["min_observation_minutes"], 10)
+        self.assertEqual(report["policy"]["max_canary_percent"], 5)
+
+    def test_unknown_profile_rejected(self):
+        self.data["policy_profile"] = "lenient"
+        with self.assertRaisesRegex(module.ValidationError, "policy_profile must be one of"):
+            module.evaluate(self.data)
+
 
 if __name__ == "__main__":
     unittest.main()
