@@ -5,9 +5,9 @@ __pycache__/
 *.egg-info/
 build/
 dist/
-.env
-.env.*
 !.env.example
 input.json
 result.json
 .DS_Store
+config.bat
+node_modules
