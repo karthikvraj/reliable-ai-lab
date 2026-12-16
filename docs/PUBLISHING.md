@@ -24,3 +24,17 @@ Do not rename an already-published distribution casually: package names become p
 - A bad release cannot be removed or replaced. Yank it on PyPI instead: a yanked release stays installable by exact pin but is skipped by version ranges and new resolutions.
 - Publish a corrected patch release (for example `0.2.2` after a bad `0.2.1`) and point users to it in the release notes.
 - If the bad release contains a secret or other sensitive data, yank it, rotate the secret, and contact PyPI support about removing the files.
+
+## Trusted Publisher setup (maintainer action)
+
+Creating the PyPI project and its Trusted Publisher must be done by a maintainer with PyPI access. The repository is ready for it; these are the values to enter on PyPI:
+
+| Field | Value |
+| --- | --- |
+| PyPI project name | `kv-reliable-ai-lab` |
+| Owner | `karthikvraj` |
+| Repository name | `reliable-ai-lab` |
+| Workflow name | `publish-pypi.yml` |
+| Environment name | `pypi` |
+
+The GitHub environment named `pypi` should exist in the repository settings, ideally with required reviewers, because the publish job runs only after a manual dispatch from `main`.
