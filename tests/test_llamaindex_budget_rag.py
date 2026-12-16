@@ -60,3 +60,32 @@ def test_invalid_saved_cases_are_rejected(mutate, message):
     mutate(case)
     with pytest.raises(ValueError, match=message):
         load().to_budget_payload(case)
+
+
+def test_successful_retrieval_selects_the_relevant_nodes():
+    result = load().evaluate(cases()[0])
+    assert result["project"] == "budget-rag"
+    assert result["decision"] == "context_ready"
+    assert [c["id"] for c in result["context"]] == ["n1", "n2"]
+    assert result["metrics"]["source_recall"] == pytest.approx(1.0)
+    assert result["metrics"]["source_precision"] == pytest.approx(1.0)
+
+
+def test_degraded_retrieval_has_no_relevant_nodes_to_select():
+    result = load().evaluate(cases()[1])
+    selected = {c["id"] for c in result["context"]}
+    assert selected <= {"n4", "n5", "n6"}
+    assert "source_recall" not in result["metrics"]
+    assert "source_precision" not in result["metrics"]
+
+
+def test_evaluation_is_deterministic():
+    adapter = load()
+    assert adapter.evaluate(cases()[0]) == adapter.evaluate(cases()[0])
+
+
+def test_cli_reports_both_cases(capsys):
+    assert load().main([str(SAVED)]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert list(report) == ["successful_retrieval", "degraded_retrieval"]
+    assert report["successful_retrieval"]["decision"] == "context_ready"
