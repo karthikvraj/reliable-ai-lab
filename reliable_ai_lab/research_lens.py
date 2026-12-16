@@ -62,6 +62,7 @@ def run(payload: dict) -> dict:
                                  "metadata": metadata[d["id"]]} for d in docs],
             "limitations": ["No generated answer or interpretation: every displayed excerpt is copied from supplied text.",
                             "Source hashes provide identity checks, not authenticity or truth guarantees.",
+                            "Source metadata (title, page, section, location) is caller supplied and is not independently verified.",
                             "Lexical retrieval and term coverage can miss paraphrases and do not establish evidence sufficiency. No web scraping or PDF parser is included."]}
 
 
