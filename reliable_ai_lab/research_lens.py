@@ -31,8 +31,11 @@ def run(payload: dict) -> dict:
     query = text(payload.get("query"), "query", 5000)
     limit = integer(payload.get("max_excerpts", 4), "max_excerpts", 1, 20)
     minimum = number(payload.get("minimum_similarity", 0.12), "minimum_similarity", 0.001, 1)
+    metadata = {d["id"]: source_metadata(d) for d in docs}
+    # Metadata is carried alongside each excerpt; it is not part of the text hash.
     candidates = [{"source_id": d["id"], "quote": sentence, "sentence_index": index,
-                   "source_sha256": hashlib.sha256(d["text"].encode()).hexdigest()}
+                   "source_sha256": hashlib.sha256(d["text"].encode()).hexdigest(),
+                   "source_metadata": metadata[d["id"]]}
                   for d in docs for index, sentence in enumerate(sentences(d["text"]))]
     if len(candidates) > 5000:
         raise ValueError("maximum 5000 source sentences")
@@ -55,7 +58,8 @@ def run(payload: dict) -> dict:
                         "query_term_coverage": len(query_terms & evidence_terms) / len(query_terms) if query_terms else 0.0},
             "extractive_note": note, "excerpts": selected, "uncovered_query_terms": uncovered,
             "source_manifest": [{"id": d["id"], "characters": len(d["text"]),
-                                 "sha256": hashlib.sha256(d["text"].encode()).hexdigest()} for d in docs],
+                                 "sha256": hashlib.sha256(d["text"].encode()).hexdigest(),
+                                 "metadata": metadata[d["id"]]} for d in docs],
             "limitations": ["No generated answer or interpretation: every displayed excerpt is copied from supplied text.",
                             "Source hashes provide identity checks, not authenticity or truth guarantees.",
                             "Lexical retrieval and term coverage can miss paraphrases and do not establish evidence sufficiency. No web scraping or PDF parser is included."]}
