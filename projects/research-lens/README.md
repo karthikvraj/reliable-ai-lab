@@ -31,11 +31,24 @@ On Windows, activate with `.venv\Scripts\activate`. The browser app runs at `htt
 ## Inputs
 
 - documents: unique id/text records
+- documents[].metadata (optional): an object with any of `title`, `page`, `section`, `location`, each a string of at most 200 characters. Other keys are rejected.
 - query: nonempty research question
 - max_excerpts: 1..20
 - minimum_similarity: retrieval cutoff
 
 The `sample` command writes a valid input. See `run()` in the implementation for parameter limits. Matrices use rows for observations and columns in `feature_names` order.
+
+## Source metadata
+
+A document can carry a caller-supplied label, for example a title and a section number:
+
+```json
+{"id": "handbook", "text": "...", "metadata": {"title": "Ops handbook", "section": "2.1"}}
+```
+
+Each excerpt and each `source_manifest` entry copies that metadata into `source_metadata` or `metadata`. Documents without metadata get an empty object. The text hash (`source_sha256`) covers the document text only, so changing a label does not change the hash of the text it describes.
+
+Metadata is never parsed from the text, and this project does not verify it. Treat it as a label you supplied, not as evidence about where the text came from. Document parsing (PDF, HTML) is out of scope.
 
 ## Try a change
 
