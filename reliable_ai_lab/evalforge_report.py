@@ -26,7 +26,7 @@ def _esc(value: Any) -> str:
 def render(result: dict) -> str:
     """Return a complete HTML document for one EvalForge result."""
     result = _check_result(result)
-    body = "".join([_header(result)])
+    body = "".join([_header(result), _metrics(result), _limitations(result)])
     return (
         "<!doctype html>\n"
         '<html lang="en">\n<head>\n<meta charset="utf-8">\n'
@@ -46,6 +46,27 @@ def _header(result: dict) -> str:
         "This page displays a saved JSON result. Synthetic or hand-authored data unless you know otherwise.</p>"
         "</header>"
     )
+
+
+def _fmt(value: Any) -> str:
+    if value is None:
+        return "n/a"
+    if isinstance(value, float):
+        return _esc(f"{value:.6g}")
+    return _esc(value)
+
+
+def _metrics(result: dict) -> str:
+    rows = "".join(
+        f"<tr><th>{_esc(name)}</th><td class=\"num\">{_fmt(value)}</td></tr>"
+        for name, value in result["metrics"].items()
+    )
+    return f"<section><h2>Metrics</h2><table><tbody>{rows}</tbody></table></section>"
+
+
+def _limitations(result: dict) -> str:
+    items = "".join(f"<li>{_esc(item)}</li>" for item in result["limitations"])
+    return f"<section><h2>Limitations</h2><ul>{items}</ul></section>"
 
 
 _CSS = (
