@@ -53,3 +53,9 @@ def test_metadata_does_not_change_text_hashes():
 def test_invalid_metadata_rejected(metadata):
     p=m.sample();p['documents'][0]['metadata']=metadata
     with pytest.raises(ValueError):m.run(p)
+
+def test_metadata_output_is_deterministic_and_disclosed():
+    p=m.sample();p['documents'][1]['metadata']={'location':'p. 4','title':'Field notes'}
+    first=m.run(p);second=m.run(p)
+    assert first==second
+    assert any('caller supplied' in item and 'not independently verified' in item for item in first['limitations'])
