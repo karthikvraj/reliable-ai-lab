@@ -63,3 +63,16 @@ def test_pack_is_deterministic():
     first = m.run_capacity_loss_pack()
     second = m.run_capacity_loss_pack()
     assert first == second
+
+
+def test_pack_cases_are_valid_inputs_and_cover_the_regimes():
+    payloads = m.capacity_loss_pack()
+    assert [p["name"] for p in payloads] == [c["name"] for c in m.CAPACITY_LOSS_PACK]
+    for p in payloads:
+        assert 0 <= p["lost_servers"] < p["servers"]
+        assert m.run(p)["server_loss_scenario"]["servers"] == p["servers"] - p["lost_servers"]
+    utilizations = {p["name"]: p["arrival_rps"] * p["service_ms"] / (1000 * (p["servers"] - p["lost_servers"])) for p in payloads}
+    assert utilizations["no_capacity_loss"] < 0.6
+    assert 0.5 < utilizations["modest_loss_stable"] < 0.75
+    assert 0.75 <= utilizations["loss_near_stability_boundary"] < 1.0
+    assert utilizations["loss_removes_steady_state"] >= 1.0
