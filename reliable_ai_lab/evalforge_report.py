@@ -26,7 +26,8 @@ def _esc(value: Any) -> str:
 def render(result: dict) -> str:
     """Return a complete HTML document for one EvalForge result."""
     result = _check_result(result)
-    body = "".join([_header(result), _metrics(result), _limitations(result)])
+    body = "".join([_header(result), _metrics(result), _calibration(result),
+                    _risk_coverage(result), _limitations(result)])
     return (
         "<!doctype html>\n"
         '<html lang="en">\n<head>\n<meta charset="utf-8">\n'
@@ -62,6 +63,27 @@ def _metrics(result: dict) -> str:
         for name, value in result["metrics"].items()
     )
     return f"<section><h2>Metrics</h2><table><tbody>{rows}</tbody></table></section>"
+
+
+def _table(title: str, headers: list[str], rows: list[list[Any]]) -> str:
+    head = "".join(f"<th class=\"num\">{_esc(h)}</th>" for h in headers)
+    body = "".join(
+        "<tr>" + "".join(f"<td class=\"num\">{_fmt(cell)}</td>" for cell in row) + "</tr>"
+        for row in rows
+    )
+    return f"<section><h2>{_esc(title)}</h2><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></section>"
+
+
+def _calibration(result: dict) -> str:
+    rows = [[b["lower"], b["upper"], b["count"], b["mean_confidence"], b["exact_match"]]
+            for b in result.get("calibration_bins", [])]
+    return _table("Calibration", ["lower", "upper", "count", "mean confidence", "exact match"], rows)
+
+
+def _risk_coverage(result: dict) -> str:
+    rows = [[r["threshold"], r["accepted"], r["coverage"], r["error_rate"]]
+            for r in result.get("risk_coverage", [])]
+    return _table("Risk and coverage", ["threshold", "accepted", "coverage", "error rate"], rows)
 
 
 def _limitations(result: dict) -> str:
