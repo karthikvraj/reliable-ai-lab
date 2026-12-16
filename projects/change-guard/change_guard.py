@@ -17,6 +17,16 @@ class ValidationError(ValueError):
     pass
 
 
+PROFILES_PATH = Path(__file__).with_name("profiles.json")
+DEFAULT_PROFILE = "standard"
+POLICY_KEYS = ("max_canary_percent", "max_rollback_minutes", "min_observation_minutes")
+
+
+def load_profiles() -> dict:
+    """Return the checked-in named policy profiles, keyed by profile name."""
+    return json.loads(PROFILES_PATH.read_text(encoding="utf-8"))
+
+
 def _require(condition: bool, message: str) -> None:
     if not condition:
         raise ValidationError(message)
@@ -51,13 +61,14 @@ def validate(data: dict) -> None:
         _require(type(change.get(key)) is bool, f"change.{key} must be boolean")
     _require(isinstance(change.get("owner"), str) and change["owner"].strip(),
              "change.owner must be nonempty")
+    profiles = load_profiles()
+    profile = data.get("policy_profile", DEFAULT_PROFILE)
+    _require(isinstance(profile, str) and profile in profiles,
+             f"policy_profile must be one of: {', '.join(sorted(profiles))}")
     policy = data.get("policy", {})
     _require(isinstance(policy, dict), "policy must be an object")
-    allowed = {"max_canary_percent", "max_rollback_minutes", "min_observation_minutes"}
-    _require(set(policy) <= allowed, "unknown policy key")
-    for key, default in (("max_canary_percent", 10), ("max_rollback_minutes", 15),
-                         ("min_observation_minutes", 10)):
-        value = policy.get(key, default)
+    _require(set(policy) <= set(POLICY_KEYS), "unknown policy key")
+    for key, value in policy.items():
         _require(type(value) in (int, float) and 0 <= value <= 10080,
                  f"policy.{key} must be a number between 0 and 10080")
 
@@ -67,8 +78,9 @@ def evaluate(data: dict) -> dict:
     validate(data)
     services = {n["id"]: n for n in data["services"]}
     change = data["change"]
-    policy = {"max_canary_percent": 10, "max_rollback_minutes": 15,
-              "min_observation_minutes": 10, **data.get("policy", {})}
+    # Profile values are the base; explicit "policy" keys override them.
+    profile_name = data.get("policy_profile", DEFAULT_PROFILE)
+    policy = {**load_profiles()[profile_name], **data.get("policy", {})}
     reverse = {name: set() for name in services}
     for node in services.values():
         for dep in node.get("depends_on", []):
@@ -115,7 +127,8 @@ def evaluate(data: dict) -> dict:
         "affected_services": [{"id": n, "hops": distances[n],
                                "criticality": services[n]["criticality"]}
                               for n in sorted(distances, key=lambda n: (distances[n], n))],
-        "criticality_exposure": exposure, "policy": policy, "findings": reasons,
+        "criticality_exposure": exposure, "policy_profile": profile_name,
+        "policy": policy, "findings": reasons,
         "limitations": "Dependency reachability is potential impact, not failure probability. "
                        "This tool does not execute changes or replace human approval.",
     }
