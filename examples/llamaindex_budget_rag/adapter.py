@@ -43,3 +43,32 @@ def to_budget_payload(case: dict, *, word_budget: int = 60) -> dict:
     if expected is not None:
         payload["expected_source_ids"] = expected
     return payload
+
+
+def evaluate(case: dict, *, word_budget: int = 60) -> dict:
+    """Run the saved case through Budget RAG. No second metric is computed here."""
+    from reliable_ai_lab.budget_rag import run
+
+    return run(to_budget_payload(case, word_budget=word_budget))
+
+
+def main(argv: list[str] | None = None) -> int:
+    import json
+    import sys
+    from pathlib import Path
+
+    args = list(sys.argv[1:] if argv is None else argv)
+    if len(args) != 1:
+        raise SystemExit("usage: python examples/llamaindex_budget_rag/adapter.py saved_retrievals.json")
+    document = json.loads(Path(args[0]).read_text(encoding="utf-8"))
+    cases = document.get("cases") if isinstance(document, dict) else None
+    if not isinstance(cases, list) or not cases:
+        raise SystemExit("saved file must contain a nonempty 'cases' list")
+    report = {case.get("name", f"case-{index + 1}"): evaluate(case) for index, case in enumerate(cases)}
+    json.dump(report, sys.stdout, indent=2)
+    sys.stdout.write("\n")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
