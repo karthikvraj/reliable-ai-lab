@@ -26,8 +26,8 @@ def _esc(value: Any) -> str:
 def render(result: dict) -> str:
     """Return a complete HTML document for one EvalForge result."""
     result = _check_result(result)
-    body = "".join([_header(result), _metrics(result), _calibration(result),
-                    _risk_coverage(result), _limitations(result)])
+    body = "".join([_header(result), _metrics(result), _paired(result), _groups(result),
+                    _calibration(result), _risk_coverage(result), _limitations(result)])
     return (
         "<!doctype html>\n"
         '<html lang="en">\n<head>\n<meta charset="utf-8">\n'
@@ -72,6 +72,26 @@ def _table(title: str, headers: list[str], rows: list[list[Any]]) -> str:
         for row in rows
     )
     return f"<section><h2>{_esc(title)}</h2><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></section>"
+
+
+def _paired(result: dict) -> str:
+    comparison = result.get("paired_comparison")
+    if not comparison:
+        return "<section><h2>Paired comparison</h2><p>No baseline answers were supplied.</p></section>"
+    low, high = comparison["percentile_95_interval"]
+    rows = [
+        ["baseline exact match", comparison["baseline_exact_match"]],
+        ["paired exact-match delta", comparison["paired_exact_match_delta"]],
+        ["95% interval, low", low],
+        ["95% interval, high", high],
+        ["bootstrap draws", comparison["bootstrap_draws"]],
+    ]
+    return _table("Paired comparison", ["quantity", "value"], rows)
+
+
+def _groups(result: dict) -> str:
+    rows = [[g["group"], g["examples"], g["exact_match"]] for g in result.get("group_metrics", [])]
+    return _table("Groups", ["group", "examples", "exact match"], rows)
 
 
 def _calibration(result: dict) -> str:
