@@ -52,8 +52,14 @@ jobs:
           "$RUNNER_TEMP/smoke/bin/python" -m reliable_ai_lab list
 
   publish:
+    # Only the main branch may publish, and only one publish runs at a time.
+    if: github.ref == 'refs/heads/main'
     needs: [build, smoke]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: pypi-publish
+      cancel-in-progress: false
     environment:
       name: pypi
       url: https://pypi.org/project/kv-reliable-ai-lab/
