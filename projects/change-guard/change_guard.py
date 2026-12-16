@@ -127,7 +127,8 @@ def evaluate(data: dict) -> dict:
         "affected_services": [{"id": n, "hops": distances[n],
                                "criticality": services[n]["criticality"]}
                               for n in sorted(distances, key=lambda n: (distances[n], n))],
-        "criticality_exposure": exposure, "policy": policy, "findings": reasons,
+        "criticality_exposure": exposure, "policy_profile": profile_name,
+        "policy": policy, "findings": reasons,
         "limitations": "Dependency reachability is potential impact, not failure probability. "
                        "This tool does not execute changes or replace human approval.",
     }
