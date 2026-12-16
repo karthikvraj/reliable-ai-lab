@@ -6,6 +6,25 @@ import numpy as np
 from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
 from .common import documents, text, number, integer, sentences, lexical_index, demo_sources
 
+# Optional, caller-supplied labels for a source. They are carried through to the output
+# but are never parsed from documents and are not independently verified.
+METADATA_KEYS = ("title", "page", "section", "location")
+METADATA_LIMIT = 200
+
+
+def source_metadata(document: dict) -> dict:
+    """Return the validated metadata for one document; an empty dict when none was given."""
+    raw = document.get("metadata")
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict):
+        raise ValueError(f"{document['id']}: metadata must be an object")
+    unknown = set(raw) - set(METADATA_KEYS)
+    if unknown:
+        raise ValueError(f"{document['id']}: unknown metadata keys: {', '.join(sorted(unknown))}")
+    return {key: text(raw[key], f"{document['id']} metadata.{key}", METADATA_LIMIT)
+            for key in sorted(raw)}
+
 
 def run(payload: dict) -> dict:
     docs = documents(payload.get("documents"))
