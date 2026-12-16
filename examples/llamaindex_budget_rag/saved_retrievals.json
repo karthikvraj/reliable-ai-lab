@@ -1,0 +1,24 @@
+{
+  "_provenance": "Synthetic retrieval results written in the shape of LlamaIndex NodeWithScore records. Not captured from a live index.",
+  "cases": [
+    {
+      "name": "successful_retrieval",
+      "query": "GPU memory pressure and packet retransmissions increase inference latency",
+      "expected_source_ids": ["n1", "n2"],
+      "nodes": [
+        {"node_id": "n1", "score": 0.91, "text": "GPU memory pressure forces smaller batches, which increases inference latency for every waiting request.", "metadata": {"doc_id": "gpu-runbook", "file_name": "gpu-runbook.md"}},
+        {"node_id": "n2", "score": 0.87, "text": "Packet retransmissions on the inference network add tail latency to each request batch.", "metadata": {"doc_id": "network-runbook", "file_name": "network-runbook.md"}},
+        {"node_id": "n3", "score": 0.22, "text": "Office catering was reviewed and the supplier for Friday lunches was changed.", "metadata": {"doc_id": "admin-notes", "file_name": "admin-notes.md"}}
+      ]
+    },
+    {
+      "name": "degraded_retrieval",
+      "query": "GPU memory pressure and packet retransmissions increase inference latency",
+      "nodes": [
+        {"node_id": "n4", "score": 0.31, "text": "The cafeteria menu changes every Monday and vegetarian options are marked.", "metadata": {"doc_id": "facilities", "file_name": "facilities.md"}},
+        {"node_id": "n5", "score": 0.29, "text": "Parking permits renew in March and must be displayed on the dashboard.", "metadata": {"doc_id": "facilities", "file_name": "facilities.md"}},
+        {"node_id": "n6", "score": 0.27, "text": "GPU drivers were updated last year on the development workstations.", "metadata": {"doc_id": "it-notes", "file_name": "it-notes.md"}}
+      ]
+    }
+  ]
+}
