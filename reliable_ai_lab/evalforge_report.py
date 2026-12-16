@@ -1,0 +1,60 @@
+"""Self-contained HTML view of an EvalForge result.
+
+This is a reporting layer. It reads the JSON result from ``evalforge.run()`` and
+never computes or changes a metric. The JSON stays the source of truth.
+The page has inline CSS only: no scripts, no remote fonts, styles or images.
+"""
+from __future__ import annotations
+
+import html
+from typing import Any
+
+
+def _check_result(result: Any) -> dict:
+    if not isinstance(result, dict) or result.get("project") != "evalforge":
+        raise ValueError("expected a result produced by reliable_ai_lab.evalforge.run()")
+    for key in ("metrics", "limitations"):
+        if key not in result:
+            raise ValueError(f"EvalForge result is missing '{key}'")
+    return result
+
+
+def _esc(value: Any) -> str:
+    return html.escape(str(value), quote=True)
+
+
+def render(result: dict) -> str:
+    """Return a complete HTML document for one EvalForge result."""
+    result = _check_result(result)
+    body = "".join([_header(result)])
+    return (
+        "<!doctype html>\n"
+        '<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+        "<title>EvalForge report</title>\n"
+        f"<style>{_CSS}</style>\n"
+        "</head>\n<body>\n<main>\n"
+        f"{body}\n"
+        "</main>\n</body>\n</html>\n"
+    )
+
+
+def _header(result: dict) -> str:
+    return (
+        "<header><h1>EvalForge report</h1>"
+        f"<p class=\"meta\">Decision: <strong>{_esc(result.get('decision', 'unknown'))}</strong>. "
+        "This page displays a saved JSON result. Synthetic or hand-authored data unless you know otherwise.</p>"
+        "</header>"
+    )
+
+
+_CSS = (
+    "body{margin:0;font:16px/1.5 system-ui,sans-serif;color:#1b2430;background:#f6f7f9}"
+    "main{max-width:880px;margin:0 auto;padding:24px}"
+    "h1{font-size:26px;margin:0 0 4px}h2{font-size:19px;margin:28px 0 8px}"
+    "table{width:100%;border-collapse:collapse;background:#fff}"
+    "th,td{text-align:left;padding:6px 10px;border-bottom:1px solid #dde1e7}"
+    "td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}"
+    ".meta{color:#4a5565;margin:0}"
+    "ul{padding-left:20px}"
+)
