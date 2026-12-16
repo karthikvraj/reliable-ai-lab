@@ -24,3 +24,42 @@ def test_single_server_default_is_valid():
 def test_parameter_validation(key,value):
     p=m.sample();p[key]=value
     with pytest.raises(ValueError):m.run(p)
+
+
+@pytest.fixture(scope="module")
+def pack_results():
+    return {row["name"]: row for row in m.run_capacity_loss_pack()}
+
+
+def test_pack_steady_state_matches_expected_outcome(pack_results):
+    for case in m.CAPACITY_LOSS_PACK:
+        assert pack_results[case["name"]]["steady_state_possible"] is case["expected_steady_state_possible"]
+
+
+def test_no_loss_case_matches_baseline(pack_results):
+    row = pack_results["no_capacity_loss"]
+    assert row["lost_servers"] == 0
+    assert row["failure_latency_multiplier"] == pytest.approx(1.0)
+
+
+def test_latency_rises_with_loss_while_steady(pack_results):
+    stable = [pack_results[n]["failure_latency_multiplier"]
+              for n in ("no_capacity_loss", "modest_loss_stable", "loss_near_stability_boundary")]
+    assert stable == sorted(stable)
+    assert pack_results["loss_near_stability_boundary"]["failure_latency_multiplier"] > 1.2
+
+
+def test_loss_past_capacity_inflates_latency_far_more(pack_results):
+    impossible = pack_results["loss_removes_steady_state"]
+    assert impossible["steady_state_possible"] is False
+    assert impossible["failure_latency_multiplier"] > 10 * pack_results["loss_near_stability_boundary"]["failure_latency_multiplier"]
+
+
+def test_pack_results_are_labelled_simulation(pack_results):
+    assert {row["label"] for row in pack_results.values()} == {"simulation_only"}
+
+
+def test_pack_is_deterministic():
+    first = m.run_capacity_loss_pack()
+    second = m.run_capacity_loss_pack()
+    assert first == second
