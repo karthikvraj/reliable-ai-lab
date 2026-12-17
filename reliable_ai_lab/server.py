@@ -9,6 +9,8 @@ from .common import integer
 from .registry import PROJECTS, get_project
 from .__main__ import reject_nonfinite
 
+import utils.transport
+import utils.session
 MAX_BODY = 5_000_000
 
 

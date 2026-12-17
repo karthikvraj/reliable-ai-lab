@@ -41,3 +41,40 @@ python -m reliable_ai_lab benchmark --output benchmark-results.json
 The output uses schema version `1.0` and records the project version, fixture provenance, expected and observed outcomes, and aggregate pass counts. The initial harness intentionally measures only whether the current implementation reproduces expected behavior on the shipped synthetic fixtures.
 
 Future benchmark contributions should expand scenario diversity before treating aggregate metrics as comparative evidence.
+
+## External scenario packs
+
+Contributors can add grounding cases without editing the bundled benchmark. A pack is one JSON object with schema version `1.0`:
+
+```json
+{
+  "schema_version": "1.0",
+  "pack_id": "my-grounding-pack",
+  "provenance": "Synthetic cases written by the contributor; no customer data.",
+  "sources": [{"id": "queue", "text": "The inference queue limit is 128 requests."}],
+  "cases": [
+    {"id": "supported", "track": "grounding", "claim": "The inference queue limit is 128 requests.",
+     "source_ids": ["queue"], "expected_status": "lexically_supported"}
+  ]
+}
+```
+
+Rules:
+
+- Top-level fields are `schema_version`, `pack_id`, `provenance`, `sources` and `cases`. Case fields are `id`, `track`, `claim`, `source_ids` and `expected_status`. Any other field is rejected.
+- `pack_id` is 2 to 64 lowercase letters, digits or hyphens. Case ids are unique.
+- `sources` must be present. A pack is self-contained and does not read the bundled sources.
+- `track` must be `grounding`. The retrieval track is not yet supported for packs.
+- `expected_status` must be one of the statuses `evidence_gate.check_claim` returns: `lexically_supported`, `numeric_review`, `negation_review`, `association_review`, `insufficient_evidence`, `invalid_citation`, `uncited`.
+- A citation to a source the pack does not define is allowed only when `expected_status` is `invalid_citation`.
+
+Run it:
+
+```bash
+python -m reliable_ai_lab benchmark --pack my-grounding-pack.json
+python -m reliable_ai_lab benchmark --pack my-grounding-pack.json --output pack-results.json
+```
+
+The output uses the same `tracks` and `summary` shape as the bundled benchmark. It also records `pack_sha256`, a hash of the canonical pack JSON, and marks the result `external_pack: true` with `comparable_to_bundled: false`.
+
+External results are not comparable to the bundled benchmark or to other packs unless the pack, its sources, the software version and the configuration are all shared and controlled. The grounding checks are lexical heuristics, not semantic truth checks, so a passing pack shows only that the listed cases behave as the author expected. The worked example is `examples/benchmark_packs/grounding-mixed.json`; its `demo-fail-1` case is intentionally wrong, to show a failing row.

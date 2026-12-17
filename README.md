@@ -182,6 +182,8 @@ python -m reliable_ai_lab benchmark --output benchmark-results.json
 
 The shipped cases are synthetic regression fixtures, not production performance estimates. See [Benchmarks](docs/BENCHMARKS.md).
 
+Contributors can run their own grounding cases as a scenario pack with `python -m reliable_ai_lab benchmark --pack FILE`. Pack results are labelled external and are not comparable to the bundled benchmark unless the pack and configuration are shared. See [External scenario packs](docs/BENCHMARKS.md#external-scenario-packs).
+
 ## Downstream CI example
 
 The [copyable GitHub Actions example](docs/examples/reliable-ai-lab-downstream-ci.yml) installs the v0.2.1 source tag, runs a deterministic synthetic Evidence Gate check, and uploads its JSON result. Its optional failure step is a project-specific example, not a universal reliability policy.
