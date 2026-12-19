@@ -2,9 +2,9 @@
 
 Select context within a word budget.
 
-Karthik Coimbatore Varadaraj · v0.1.1
+Karthik Coimbatore Varadaraj · v0.3.0
 
-[Lab README](../../README.md) · [Download ZIP](../../../../releases/download/reliable-ai-lab-v0.1.1/budget-rag-v0.1.1.zip)
+[Lab README](../../README.md) · [Download ZIP](../../../../releases/download/reliable-ai-lab-v0.3.0/budget-rag-v0.3.0.zip)
 
 ## What it does
 

@@ -2,9 +2,9 @@
 
 Rank fault hypotheses from dependency graphs.
 
-Karthik Coimbatore Varadaraj · v0.1.1
+Karthik Coimbatore Varadaraj · v0.3.0
 
-[Lab README](../../README.md) · [Download ZIP](../../../../releases/download/reliable-ai-lab-v0.1.1/topology-rca-v0.1.1.zip)
+[Lab README](../../README.md) · [Download ZIP](../../../../releases/download/reliable-ai-lab-v0.3.0/topology-rca-v0.3.0.zip)
 
 ## What it does
 

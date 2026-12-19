@@ -17,7 +17,7 @@ Reliable AI Lab contains thirteen independently runnable projects for testing wh
 
 **Want to try something before installing?** Open the [browser-based AI Failure Lab](https://raw.githack.com/karthikvraj/reliable-ai-lab/main/docs/index.html) and deliberately break a citation, an agent plan, or an inference-capacity assumption.
 
-[Download v0.2.1](../../releases/tag/reliable-ai-lab-v0.2.1) · [Run the Reliability Tour](#run-the-reliability-tour) · [Try the demos](#try-it-in-60-seconds) · [Architecture](docs/ARCHITECTURE.md) · [Validation](docs/VALIDATION.md)
+[Download v0.3.0](../../releases/tag/reliable-ai-lab-v0.3.0) · [Run the Reliability Tour](#run-the-reliability-tour) · [Try the demos](#try-it-in-60-seconds) · [Architecture](docs/ARCHITECTURE.md) · [Validation](docs/VALIDATION.md)
 
 **Make it yours:** [Fork, change one input, and inspect the result](docs/FORK_AND_RUN.md). Start with a two-claim example and expected outputs.
 
@@ -49,7 +49,7 @@ In the [Evidence Gate demo](projects/evidence-gate), a cited source says the cac
 python -m reliable_ai_lab demo evidence-gate
 ```
 
-[▶ Open the AI Failure Lab](https://raw.githack.com/karthikvraj/reliable-ai-lab/main/docs/index.html) · [⬇ Download Evidence Gate](../../releases/download/reliable-ai-lab-v0.2.1/evidence-gate-v0.2.1.zip) · [Download the recorded gallery](../../releases/download/reliable-ai-lab-v0.2.1/reliable-ai-lab-demo-gallery.html)
+[▶ Open the AI Failure Lab](https://raw.githack.com/karthikvraj/reliable-ai-lab/main/docs/index.html) · [⬇ Download Evidence Gate](../../releases/download/reliable-ai-lab-v0.3.0/evidence-gate-v0.3.0.zip) · [Download the recorded gallery](../../releases/download/reliable-ai-lab-v0.3.0/reliable-ai-lab-demo-gallery.html)
 
 ## Why this exists
 
@@ -156,9 +156,9 @@ Each project README also has commands for running its extracted standalone ZIP.
 
 ## Downloads
 
-The [v0.2.1 release](../../releases/tag/reliable-ai-lab-v0.2.1) contains ZIPs for all thirteen projects, the complete lab, a Python wheel and SHA-256 checksums.
+The [v0.3.0 release](../../releases/tag/reliable-ai-lab-v0.3.0) contains ZIPs for all thirteen projects, the complete lab, a Python wheel and SHA-256 checksums.
 
-[Complete source ZIP](../../releases/download/reliable-ai-lab-v0.2.1/reliable-ai-lab-v0.2.1.zip) · [Recorded demo gallery](../../releases/download/reliable-ai-lab-v0.2.1/reliable-ai-lab-demo-gallery.html)
+[Complete source ZIP](../../releases/download/reliable-ai-lab-v0.3.0/reliable-ai-lab-v0.3.0.zip) · [Recorded demo gallery](../../releases/download/reliable-ai-lab-v0.3.0/reliable-ai-lab-demo-gallery.html)
 
 The HTML gallery shows saved results. It does not run Python. Use the local browser app to compute results from your own inputs.
 
@@ -182,9 +182,11 @@ python -m reliable_ai_lab benchmark --output benchmark-results.json
 
 The shipped cases are synthetic regression fixtures, not production performance estimates. See [Benchmarks](docs/BENCHMARKS.md).
 
+Contributors can run their own grounding cases as a scenario pack with `python -m reliable_ai_lab benchmark --pack FILE`. Pack results are labelled external and are not comparable to the bundled benchmark unless the pack and configuration are shared. See [External scenario packs](docs/BENCHMARKS.md#external-scenario-packs).
+
 ## Downstream CI example
 
-The [copyable GitHub Actions example](docs/examples/reliable-ai-lab-downstream-ci.yml) installs the v0.2.1 source tag, runs a deterministic synthetic Evidence Gate check, and uploads its JSON result. Its optional failure step is a project-specific example, not a universal reliability policy.
+The [copyable GitHub Actions example](docs/examples/reliable-ai-lab-downstream-ci.yml) installs the v0.3.0 source tag, runs a deterministic synthetic Evidence Gate check, and uploads its JSON result. Its optional failure step is a project-specific example, not a universal reliability policy.
 
 ## Use your own data
 

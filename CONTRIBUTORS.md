@@ -30,6 +30,22 @@ Merged contributions:
 
 These contributions were reviewed, validated through the repository test/build/package workflow, and merged into `main`.
 
+### [@cythecode](https://github.com/cythecode)
+
+- [#39](https://github.com/karthikvraj/reliable-ai-lab/pull/39) added named ChangeGuard policies and tests for explicit overrides.
+- [#40](https://github.com/karthikvraj/reliable-ai-lab/pull/40) added four server-loss examples and simulation checks to Inference Twin.
+- [#41](https://github.com/karthikvraj/reliable-ai-lab/pull/41) added a standalone HTML report for EvalForge results.
+
+### [@Binali223](https://github.com/Binali223)
+
+- [#44](https://github.com/karthikvraj/reliable-ai-lab/pull/44) added external grounding benchmark packs and a worked example.
+- [#45](https://github.com/karthikvraj/reliable-ai-lab/pull/45) added metadata checks and a wheel smoke test to the manual PyPI workflow.
+
+### Earlier contributions included in v0.3.0
+
+- [@tylrcc](https://github.com/tylrcc) added source precision to Budget RAG in [#32](https://github.com/karthikvraj/reliable-ai-lab/pull/32).
+- [@Mayor-Isaac](https://github.com/Mayor-Isaac) added an optional median absolute deviation detector to GPU Guard in [#33](https://github.com/karthikvraj/reliable-ai-lab/pull/33).
+
 ## How credits are maintained
 
 Contributors are credited for merged pull requests or other clearly attributable work. Descriptions here are factual summaries of accepted contributions and do not imply employment, endorsement, or production validation.
