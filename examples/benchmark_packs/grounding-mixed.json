@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0",
+  "pack_id": "grounding-mixed-demo",
+  "provenance": "Synthetic demonstration pack written for this example. Case demo-fail-1 has a deliberately wrong expectation so that a failing row appears in the output; it is not a checker defect.",
+  "sources": [
+    {"id": "queue", "text": "The inference queue limit is 128 requests."},
+    {"id": "cache", "text": "The cache time to live is 600 seconds."},
+    {"id": "approval", "text": "Scaling requires human approval before any production change."}
+  ],
+  "cases": [
+    {"id": "supported-queue", "track": "grounding", "claim": "The inference queue limit is 128 requests.", "source_ids": ["queue"], "expected_status": "lexically_supported"},
+    {"id": "changed-cache", "track": "grounding", "claim": "The cache time to live is 60 seconds.", "source_ids": ["cache"], "expected_status": "numeric_review"},
+    {"id": "missing-citation", "track": "grounding", "claim": "Scaling requires human approval.", "source_ids": ["missing-runbook"], "expected_status": "invalid_citation"},
+    {"id": "reversed-approval", "track": "grounding", "claim": "Scaling does not require human approval before any production change.", "source_ids": ["approval"], "expected_status": "negation_review"},
+    {"id": "unrelated-claim", "track": "grounding", "claim": "The outage was caused by a satellite.", "source_ids": ["queue"], "expected_status": "insufficient_evidence"},
+    {"id": "demo-fail-1", "track": "grounding", "claim": "The cache expires after ten minutes.", "source_ids": ["cache"], "expected_status": "numeric_review"}
+  ]
+}

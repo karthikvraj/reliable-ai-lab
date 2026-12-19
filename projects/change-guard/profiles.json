@@ -1,0 +1,12 @@
+{
+  "standard": {
+    "max_canary_percent": 10,
+    "max_rollback_minutes": 15,
+    "min_observation_minutes": 10
+  },
+  "strict": {
+    "max_canary_percent": 5,
+    "max_rollback_minutes": 10,
+    "min_observation_minutes": 30
+  }
+}

@@ -2,9 +2,9 @@
 
 Simulate queue behavior after server loss.
 
-Karthik Coimbatore Varadaraj · v0.1.1
+Karthik Coimbatore Varadaraj · v0.3.0
 
-[Lab README](../../README.md) · [Download ZIP](../../../../releases/download/reliable-ai-lab-v0.1.1/inference-twin-v0.1.1.zip)
+[Lab README](../../README.md) · [Download ZIP](../../../../releases/download/reliable-ai-lab-v0.3.0/inference-twin-v0.3.0.zip)
 
 ## What it does
 
@@ -40,6 +40,38 @@ The `sample` command writes a valid input. See `run()` in the implementation for
 ## Try a change
 
 Change lost_servers from 3 to 0. Read offered_utilization and steady_state_possible before interpreting p95 latency.
+
+To compare all four capacity-loss regimes at once, run the [capacity-loss pack](#capacity-loss-scenario-pack) instead of editing one input by hand.
+
+## Capacity-loss scenario pack
+
+`capacity_loss_pack()` returns four synthetic cases on one fixed workload: 8 servers, 100 requests/s, 40 ms mean service time, seed 7. `run_capacity_loss_pack()` runs each case through the same `run()` function and returns a summary per case, labelled `simulation_only`.
+
+| Case | Servers lost | Offered utilization | Expected steady state | Latency multiplier (loss p95 / baseline p95) |
+|---|---:|---:|---|---:|
+| `no_capacity_loss` | 0 | 0.500 | yes | 1.00 |
+| `modest_loss_stable` | 1 | 0.571 | yes | 1.00 |
+| `loss_near_stability_boundary` | 3 | 0.800 | yes | 1.37 |
+| `loss_removes_steady_state` | 5 | 1.333 | no | 37.6 |
+
+The multipliers come from the seed-7 run in this checkout. Treat them as illustrative of the shape of the curve, not as predictions.
+
+```python
+from reliable_ai_lab import inference_twin as twin
+
+for row in twin.run_capacity_loss_pack():
+    print(row["name"], row["steady_state_possible"], round(row["failure_latency_multiplier"], 2))
+```
+
+The tests in `tests/test_inference_twin.py` check that steady-state flags match each case's expectation, that latency rises with loss while the queue is stable, that the past-capacity case is far worse, and that repeated runs are identical. The model itself is unchanged.
+
+## Assumptions behind the pack
+
+- Arrivals are Poisson, so inter-arrival times are exponential.
+- Service times are exponential with the stated mean.
+- All servers are identical and independent, and share one FIFO queue.
+- There is no batching, prefill/decode separation, networking, memory limit, autoscaling, or admission control.
+- Cases are synthetic. Nothing here was measured on a deployed inference system.
 
 ## Example results
 

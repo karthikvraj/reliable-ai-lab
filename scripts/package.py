@@ -161,7 +161,7 @@ The examples contain no employer or customer data. The lab code is MIT-licensed;
 def zip_directory(folder, destination, label):
     with zipfile.ZipFile(destination,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
         for file in sorted(folder.rglob('*')):
-            if folder == ROOT and file.relative_to(folder).parts[0] not in {'reliable_ai_lab','tests','scripts','projects','examples','docs','.github','pyproject.toml','README.md','LICENSE','LICENSE_SCOPE.md','SECURITY.md','CONTRIBUTING.md','CITATION.cff','.gitignore'}:
+            if folder == ROOT and file.relative_to(folder).parts[0] not in {'reliable_ai_lab','tests','scripts','projects','examples','docs','.github','pyproject.toml','README.md','LICENSE','LICENSE_SCOPE.md','SECURITY.md','CONTRIBUTING.md','CONTRIBUTORS.md','CITATION.cff','.gitignore'}:
                 continue
             if file.is_file() and not any(part in {'__pycache__','.pytest_cache','.git','dist','build'} or part.endswith('.egg-info') for part in file.relative_to(folder).parts):
                 info=zipfile.ZipInfo(str(Path(label)/file.relative_to(folder)),date_time=(2026,9,26,0,0,0))
@@ -177,7 +177,9 @@ def build(out=None):
     for name in PROJECTS:
         module=get_project(name);inputs[name]=module.sample(7);results[name]=module.run(inputs[name])
         directory=ROOT/'projects'/name;directory.mkdir(parents=True,exist_ok=True)
-        (directory/'README.md').write_text(readme(name,results[name]),encoding='utf-8')
+        # Keep the hand-written guides in the source bundle, including optional features.
+        if not (directory/'README.md').is_file():
+            (directory/'README.md').write_text(readme(name,results[name]),encoding='utf-8')
         dump(directory/'examples/input.json',inputs[name]);dump(directory/'examples/result.json',results[name])
     dump(ROOT/'docs/environment.json',env)
     dump(ROOT/'docs/demo-results.json',{'seed':7,'data':'synthetic','environment':env,'results':results})
@@ -196,12 +198,22 @@ def build(out=None):
             page=package/'web/index.html';page.write_text(page.read_text().replace('Ten projects covering model outputs, retrieval and infrastructure behavior.',meta['title']+': '+meta['tagline']))
             config=(ROOT/'pyproject.toml').read_text().replace('name = "kv-reliable-ai-lab"',f'name = "kv-{name}"')
             (stage/'pyproject.toml').write_text(config)
-            (stage/'README.md').write_text(readme(name,results[name],True))
+            guide = readme(name, results[name], True)
+            if name in ('evalforge', 'inference-twin'):
+                # Include the optional workflow instructions in the standalone guide.
+                source = (ROOT/'projects'/name/'README.md').read_text(encoding='utf-8')
+                section = '## HTML report' if name == 'evalforge' else '## Capacity-loss scenario pack'
+                extra = source[source.index(section):source.index('## Example results')]
+                guide = guide.replace('## Example results', extra + '## Example results')
+            (stage/'README.md').write_text(guide, encoding='utf-8')
             for filename in ['LICENSE','LICENSE_SCOPE.md','SECURITY.md','CONTRIBUTING.md','.gitignore']:
                 if (ROOT/filename).exists():shutil.copy2(ROOT/filename,stage/filename)
             tests=stage/'tests';tests.mkdir()
             for filename in ['test_contracts.py','test_server_cli.py',f'test_{meta["module"]}.py']:
                 shutil.copy2(ROOT/'tests'/filename,tests/filename)
+            if name == 'evalforge':
+                shutil.copy2(ROOT/'reliable_ai_lab'/'evalforge_report.py', package)
+                shutil.copy2(ROOT/'tests'/'test_evalforge_report.py', tests)
             dump(stage/'examples/input.json',inputs[name]);dump(stage/'examples/result.json',results[name]);dump(stage/'environment.json',env)
             filename=f'{name}-v{__version__}.zip';zip_directory(stage,out/filename,f'{name}-v{__version__}');artifacts.append(out/filename)
     for project in ('change-guard', 'prompt-boundary', 'rollout-lab'):

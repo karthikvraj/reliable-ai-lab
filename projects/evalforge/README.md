@@ -2,9 +2,9 @@
 
 Compare saved answers and confidence scores.
 
-Karthik Coimbatore Varadaraj · v0.1.1
+Karthik Coimbatore Varadaraj · v0.3.0
 
-[Lab README](../../README.md) · [Download ZIP](../../../../releases/download/reliable-ai-lab-v0.1.1/evalforge-v0.1.1.zip)
+[Lab README](../../README.md) · [Download ZIP](../../../../releases/download/reliable-ai-lab-v0.3.0/evalforge-v0.3.0.zip)
 
 ## What it does
 
@@ -36,6 +36,21 @@ On Windows, activate with `.venv\Scripts\activate`. The browser app runs at `htt
 - group: optional evaluation slice
 
 The `sample` command writes a valid input. See `run()` in the implementation for parameter limits. Matrices use rows for observations and columns in `feature_names` order.
+
+## HTML report
+
+Turn a saved result into a single HTML file that you can open in any browser:
+
+```python
+import json
+from pathlib import Path
+from reliable_ai_lab import evalforge_report
+
+result = json.loads(Path("result.json").read_text(encoding="utf-8"))
+evalforge_report.write_report(result, "report.html")
+```
+
+`render(result)` returns the HTML as a string instead of writing a file. The report uses inline CSS only, with no scripts and no remote assets, and it shows the metrics, paired comparison, group, calibration, risk/coverage and limitation sections from the JSON result. It does not compute new metrics. Text from your inputs, such as group names, is escaped. `render` accepts only results produced by `evalforge.run()`.
 
 ## Try a change
 

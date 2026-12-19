@@ -17,6 +17,7 @@ def main(argv=None):
     sub.add_parser("list", help="List registered projects")
     bench = sub.add_parser("benchmark", help="Run deterministic synthetic regression benchmarks")
     bench.add_argument("--output", type=Path)
+    bench.add_argument("--pack", type=Path, help="Run an external scenario pack JSON instead of the bundled benchmark")
     tour = sub.add_parser("tour", help="Run three flagship AI failure demos")
     tour.add_argument("--seed", type=int, default=7)
     tour.add_argument("--output", type=Path)
@@ -35,8 +36,15 @@ def main(argv=None):
         if args.command == "list":
             result = PROJECTS
         elif args.command == "benchmark":
-            from .benchmark import run_benchmarks
-            result = run_benchmarks()
+            if args.pack:
+                from .scenario_packs import run_scenario_pack
+                if args.pack.stat().st_size > 5_000_000:
+                    raise ValueError("scenario pack exceeds 5 MB")
+                pack = json.loads(args.pack.read_text(encoding="utf-8"), parse_constant=reject_nonfinite)
+                result = run_scenario_pack(pack)
+            else:
+                from .benchmark import run_benchmarks
+                result = run_benchmarks()
         elif args.command == "tour":
             from .tour import run_tour
             result = run_tour(args.seed)

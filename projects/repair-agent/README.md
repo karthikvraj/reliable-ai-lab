@@ -2,9 +2,9 @@
 
 Validate and repair plans without executing them.
 
-Karthik Coimbatore Varadaraj · v0.2.1
+Karthik Coimbatore Varadaraj · v0.3.0
 
-[Lab README](../../README.md) · [Download ZIP](../../../../releases/download/reliable-ai-lab-v0.2.1/repair-agent-v0.2.1.zip)
+[Lab README](../../README.md) · [Download ZIP](../../../../releases/download/reliable-ai-lab-v0.3.0/repair-agent-v0.3.0.zip)
 
 ## What it does
 

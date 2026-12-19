@@ -9,7 +9,7 @@ python3 projects/prompt-boundary/prompt_boundary.py projects/prompt-boundary/exa
 python3 -m unittest discover -s projects/prompt-boundary -p 'test_*.py'
 ```
 
-From inside the extracted [v0.1.3 standalone ZIP](https://github.com/karthikvraj/reliable-ai-lab/releases/download/reliable-ai-lab-v0.1.3/prompt-boundary-v0.1.3.zip):
+From inside the extracted [v0.3.0 standalone ZIP](https://github.com/karthikvraj/reliable-ai-lab/releases/download/reliable-ai-lab-v0.3.0/prompt-boundary-v0.3.0.zip):
 
 ```bash
 python3 prompt_boundary.py example.json

@@ -78,3 +78,44 @@ def run(payload: dict) -> dict:
 def sample(seed: int = 7) -> dict:
     return {"_provenance": "Synthetic queue assumptions, not measured GPU performance.", "seed": seed,
             "arrival_rps": 160, "service_ms": 40, "servers": 8, "lost_servers": 3, "requests": 1500}
+
+
+# Synthetic capacity-loss cases on one fixed workload (8 servers, 100 req/s, 40 ms mean service).
+# Offered utilization is arrival_rps * service_ms / (1000 * remaining_servers). Each case
+# records the qualitative outcome expected from the simulator, not a measured system result.
+CAPACITY_LOSS_PACK = (
+    {"name": "no_capacity_loss", "lost_servers": 0, "expected_steady_state_possible": True,
+     "note": "Half the servers' capacity is in use; waits stay short."},
+    {"name": "modest_loss_stable", "lost_servers": 1, "expected_steady_state_possible": True,
+     "note": "One server lost; utilization rises but the queue remains stable."},
+    {"name": "loss_near_stability_boundary", "lost_servers": 3, "expected_steady_state_possible": True,
+     "note": "Utilization is 0.8; steady state still holds but latency grows sharply."},
+    {"name": "loss_removes_steady_state", "lost_servers": 5, "expected_steady_state_possible": False,
+     "note": "Utilization exceeds 1; no steady state exists, so finite-window latency is illustrative only."},
+)
+
+
+def capacity_loss_pack(seed: int = 7) -> list[dict]:
+    """Return deterministic run() inputs for the capacity-loss cases, in order."""
+    base = {"_provenance": "Synthetic capacity-loss scenario; simulation only, not deployed-system measurements.",
+            "seed": seed, "arrival_rps": 100, "service_ms": 40, "servers": 8, "requests": 1500}
+    return [{**base, "name": case["name"], "lost_servers": case["lost_servers"]} for case in CAPACITY_LOSS_PACK]
+
+
+def run_capacity_loss_pack(seed: int = 7) -> list[dict]:
+    """Run every capacity-loss case through run() and summarize the simulated outcome."""
+    summaries = []
+    for case, payload in zip(CAPACITY_LOSS_PACK, capacity_loss_pack(seed)):
+        result = run(payload)
+        failure = result["server_loss_scenario"]
+        summaries.append({
+            "name": case["name"],
+            "lost_servers": payload["lost_servers"],
+            "offered_utilization": failure["offered_utilization"],
+            "steady_state_possible": failure["steady_state_possible"],
+            "baseline_p95_latency_ms": result["baseline"]["p95_latency_ms"],
+            "loss_p95_latency_ms": failure["p95_latency_ms"],
+            "failure_latency_multiplier": result["metrics"]["failure_latency_multiplier"],
+            "label": "simulation_only",
+        })
+    return summaries

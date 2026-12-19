@@ -9,7 +9,7 @@ python3 projects/rollout-lab/rollout_lab.py projects/rollout-lab/example.json
 python3 -m unittest discover -s projects/rollout-lab -p 'test_*.py'
 ```
 
-From inside the extracted [v0.1.3 standalone ZIP](https://github.com/karthikvraj/reliable-ai-lab/releases/download/reliable-ai-lab-v0.1.3/rollout-lab-v0.1.3.zip):
+From inside the extracted [v0.3.0 standalone ZIP](https://github.com/karthikvraj/reliable-ai-lab/releases/download/reliable-ai-lab-v0.3.0/rollout-lab-v0.3.0.zip):
 
 ```bash
 python3 rollout_lab.py example.json
